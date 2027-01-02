@@ -8,18 +8,19 @@
 | `app/` | Single page application in TKO with TSX templates |
 | `infra/` | CDK stack `PhpstanOrgBotAnalytics` in `us-east-1` |
 
-The data come from `website/infra`: it logs the requests and every hour adds them up in the Athena table `phpstan_org.page_requests`, which has no IP addresses and is kept after the logs are deleted. The API only reads that table, so the last hour appears after its 20th minute, or later when CloudFront delivers the logs late.
+The data come from `website/infra`: it logs the requests and every hour adds them up in the Athena table `phpstan_org.page_requests`, which has no IP addresses and is kept after the logs are deleted. The reports come only from that table, so the last hour appears after its 20th minute, or later when CloudFront delivers the logs late. Visits come from the view `phpstan_org.visits`, which counts them from the logs each time, so they go back only 90 days.
 
 ## API
 
-- Organized by domain: `src/Traffic` says what is counted and for which period, `src/Report` turns that into what the dashboard shows, `src/Access` decides who may see it, `src/Mcp` answers agents.
+- Organized by domain: `src/Traffic` says what is counted and for which period, `src/Report` turns that into what the dashboard shows, `src/Visits` lists single visits of bots and scripts, `src/Access` decides who may see it, `src/Mcp` answers agents.
 - **Business logic is pure.** It gets DTOs and returns DTOs, without the clock, the container or any reading of data: `Period`, `TrafficQuery`, `TrafficCounter`, `ReportBuilder`, `PasskeyVerifier`. Controllers put these together.
 - Business logic has unit tests with 100 % coverage and 100 MSI in Infection, where PHPStan kills mutants as well. Controllers, MCP tools, storages, repositories, DTOs and the sample data are left out by the ends of their names in `phpunit.xml` and `infection.json5`. Integration tests cover them with made-up answers of Athena (`tests/FakeHttpClient.php`), because it does not run locally. `AthenaTrafficRepository` has none.
-- Athena understands some SQL differently from Trino, so a query that works in a local Trino may still fail. After changing `TrafficQuery`, run its SQL in the workgroup `phpstan-org-access-logs`.
-- `TrafficRepository` reads from Athena in `prod`. In `dev` and `test`, it makes the numbers up (`src/Sample`).
+- Athena understands some SQL differently from Trino, so a query that works in a local Trino may still fail. After changing `TrafficQuery` or `VisitsSql`, run its SQL in the workgroup `phpstan-org-access-logs`.
+- `TrafficRepository` and `VisitsRepository` read from Athena in `prod`. In `dev` and `test`, they make the data up (`src/Sample`).
 - A report ends with the last hour that is over, and is compared with a period of the same length. Days are in UTC, as in the logs.
-- Classes that end with `Response` are what the API returns. Classes that end with `Payload` are what it accepts. After changing them or `ReportQuery`, run `bin/generate-api-types`, which writes `app/src/apiTypes.ts`.
+- Classes that end with `Response` are what the API returns. Classes that end with `Payload` are what it accepts. After changing them, `ReportQuery` or `VisitsQuery`, run `bin/generate-api-types`, which writes `app/src/apiTypes.ts`.
 - Our own traffic (`Audience::Own`) is only at the end of the list of bots, in gray. No total, chart or other list has it, which `TrafficQuery` and `ReportBuilder` take care of.
+- `/api/visits` returns at most 200 visits with the most requests, from at most 31 days, because it reads the raw logs. What a visit is and who is left out is decided by the view in `website/infra`, never here. Deploy a change of the view first.
 - `Bot` has the same names as the list in `website/infra/lib/access-logs-queries.ts`. Change both.
 
 ### Access
@@ -40,6 +41,7 @@ The data come from `website/infra`: it logs the requests and every hour adds the
 - **The IAM role is what makes SQL read-only.** Never let the function write to Glue or to the buckets of the tables.
 - IP addresses in results are replaced (`QueryResult`). This prevents accidents, not a query that hides them on purpose.
 - It has no sessions, because each request may reach another instance of the function.
+- The skill `classify-bot-visits` in `.claude/skills` sorts visits by what they did. Its rules are only there, not in the dashboard.
 - Agents read the PHPDoc of `TrafficTools`. Update the columns in `query` when the tables change.
 
 Tests and development need DynamoDB Local on port 8001.

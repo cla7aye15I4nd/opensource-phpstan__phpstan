@@ -9,6 +9,7 @@ const dayAndMonth = dateFormat({day: 'numeric', month: 'short'});
 const wholeDate = dateFormat({day: 'numeric', month: 'short', year: 'numeric'});
 const weekday = dateFormat({weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'});
 const hour = dateFormat({hour: '2-digit', minute: '2-digit'});
+const time = dateFormat({day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 
 const DAY = 24 * 3600 * 1000;
 
@@ -35,6 +36,16 @@ export function formatDays(from: Date, to: Date): string {
 export function formatPeriod({start, end}: PeriodResponse): string {
 	return formatDays(new Date(start), new Date(Math.max(Date.parse(start), Date.parse(end) - 1)));
 }
+
+export function formatDuration(seconds: number): string {
+	if (seconds < 60) {
+		return `${seconds} s`;
+	}
+
+	return seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
+}
+
+export const formatTime = (date: string): string => time.format(new Date(date));
 
 /** Under the chart */
 export function formatIntervalShort(start: string, interval: Interval): string {

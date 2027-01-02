@@ -17,14 +17,17 @@ services:
     AsyncAws\Athena\AthenaClient: ~
 
     App\Traffic\TrafficRepository: '@App\Traffic\AthenaTrafficRepository'
+    App\Visits\VisitsRepository: '@App\Visits\AthenaVisitsRepository'
 
 when@dev:
     services:
         App\Traffic\TrafficRepository: '@App\Sample\SampleTrafficRepository'
+        App\Visits\VisitsRepository: '@App\Sample\SampleVisitsRepository'
 
 when@test:
     services:
         App\Traffic\TrafficRepository: '@App\Sample\SampleTrafficRepository'
+        App\Visits\VisitsRepository: '@App\Sample\SampleVisitsRepository'
         logger:
             class: Psr\Log\NullLogger
         App\Tests\FakeHttpClient:

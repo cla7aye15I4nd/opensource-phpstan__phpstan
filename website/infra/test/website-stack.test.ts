@@ -1,6 +1,6 @@
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { WebsiteStack } from '../lib/website-stack';
 
 const baseProps = {
@@ -207,6 +207,18 @@ describe('WebsiteStack', () => {
 			},
 		});
 		template.hasResourceProperties('AWS::Athena::NamedQuery', { Name: 'AI agents by day' });
+	});
+
+	it('has a view of visits without IP addresses', () => {
+		const [view] = Object.values(template.findResources('AWS::Glue::Table', { Properties: { TableInput: { Name: 'visits' } } }));
+		const { ViewOriginalText, StorageDescriptor } = view.Properties.TableInput;
+		const { columns } = JSON.parse(Buffer.from(ViewOriginalText.match(/^\/\* Presto View: (\S+) \*\/$/)[1], 'base64').toString());
+		const names = columns.map(({ name }: { name: string }) => name);
+
+		// Athena refuses a view whose two lists differ
+		expect(StorageDescriptor.Columns.map(({ Name }: { Name: string }) => Name)).toEqual(names);
+		expect(names).toContain('visited');
+		expect(names).not.toContain('c_ip');
 	});
 
 	it('counts the logged requests every hour', () => {

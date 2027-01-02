@@ -32,13 +32,13 @@ const botNames = Object.values(bots)
 	.map((name) => `WHEN regexp_like(user_agent, '(?i)${name}') THEN '${name}'`)
 	.join('\n\t\t\t');
 
-// Starts every query: the requests for pages in the last days, with who made them.
-// Assets, redirects, robots.txt and feeds are left out. The path is the one before the
+// The requests with who made them, without redirects. The path is the one before the
 // rewrites of the edge function; cs-uri-stem is only a fallback, because AWS does not
 // document which of the two it holds.
-function pageRequests(days: number): string {
+function classifiedRequests(condition: string): string {
 	return `WITH decoded AS (
 	SELECT
+		day,
 		"date",
 		"time",
 		c_ip,
@@ -58,7 +58,7 @@ function pageRequests(days: number): string {
 		url_extract_host(try(url_decode(cs_referer))) AS referrer,
 		try(json_parse(url_decode(viewer_request_log_data))) AS headers
 	FROM phpstan_org.access_logs
-	WHERE day >= date_format(current_date - INTERVAL '${days}' DAY, '%Y/%m/%d')
+	WHERE ${condition}
 ), requests AS (
 	SELECT
 		*,
@@ -67,9 +67,11 @@ function pageRequests(days: number): string {
 		json_extract_scalar(headers, '$["sec-fetch-mode"]') IS NOT NULL AS has_browser_headers
 	FROM decoded
 	WHERE cs_method = 'GET' AND sc_status >= 200 AND (sc_status < 300 OR sc_status = 304 OR sc_status >= 400)
-), page_requests AS (
+), classified AS (
 	SELECT
 		*,
+		-- and not an asset, a feed or robots.txt
+		NOT regexp_like(page, '(?i)^/robots\\.txt$|\\.(avif|css|gif|ico|jpe?g|js|json|map|mp4|pdf|png|svg|wasm|webmanifest|webp|woff2?|xml)$') AS is_page,
 		CASE
 			${audiences}
 			-- OpenCode and Cursor; browsers don't ask for Markdown
@@ -83,10 +85,80 @@ function pageRequests(days: number): string {
 			WHEN wants_markdown THEN 'markdown-browser'
 		END AS bot
 	FROM requests
-	WHERE NOT regexp_like(page, '(?i)^/robots\\.txt$|\\.(avif|css|gif|ico|jpe?g|js|json|map|mp4|pdf|png|svg|wasm|webmanifest|webp|woff2?|xml)$')
 )
 `;
 }
+
+// Starts every saved query: the requests for pages in the last days.
+function pageRequests(days: number): string {
+	return `${classifiedRequests(`day >= date_format(current_date - INTERVAL '${days}' DAY, '%Y/%m/%d')`)}, page_requests AS (
+	SELECT * FROM classified WHERE is_page
+)
+`;
+}
+
+/** The columns of visitsView with their types in Hive and in Athena. */
+export const visitsColumns = {
+	day: ['string', 'varchar'],
+	started: ['timestamp', 'timestamp(3)'], // in UTC
+	seconds: ['bigint', 'bigint'], // from the first request to the last one
+	audience: ['string', 'varchar'],
+	bot: ['string', 'varchar'], // as in page_requests
+	user_agent: ['string', 'varchar'],
+	signature_agent: ['string', 'varchar'], // who the client says it is in a signed request; nobody checks the signature
+	asn: ['string', 'varchar'],
+	country: ['string', 'varchar'],
+	requests: ['bigint', 'bigint'], // for pages
+	pages: ['bigint', 'bigint'], // different ones
+	not_found: ['bigint', 'bigint'],
+	markdown: ['bigint', 'bigint'],
+	assets: ['bigint', 'bigint'], // a browser loads them, a script does not
+	read_robots_txt: ['boolean', 'boolean'],
+	read_sitemap: ['boolean', 'boolean'],
+	visited: ['array<string>', 'array(varchar)'], // the first 50 pages
+} as const;
+
+/**
+ * Requests from one IP address with one User-Agent, until it is silent for 30 minutes or the day
+ * ends. These are the same rules that analytics without cookies use. IP addresses stay inside.
+ *
+ * People are left out on purpose. ChatGPT-User is too, because it sends each request of a single
+ * answer from another address.
+ *
+ * Everything is grouped by day, so that a condition on it limits what Athena reads.
+ */
+export const visitsView = `${classifiedRequests('true')}, timed AS (
+	SELECT *, CAST(CAST("date" AS varchar) || ' ' || "time" AS timestamp(3)) AS requested FROM classified
+), gaps AS (
+	SELECT *, date_diff('second', lag(requested) OVER (PARTITION BY day, c_ip, user_agent ORDER BY requested), requested) AS gap FROM timed
+), numbered AS (
+	SELECT *, count_if(gap > 1800) OVER (PARTITION BY day, c_ip, user_agent ORDER BY requested ROWS UNBOUNDED PRECEDING) AS visit FROM gaps
+), visits AS (
+	SELECT
+		day,
+		min(requested) AS started,
+		date_diff('second', min(requested), max(requested)) AS seconds,
+		min_by(audience, requested) FILTER (WHERE is_page) AS audience,
+		min_by(CASE audience WHEN 'scripts' THEN 'scripts' ELSE coalesce(bot, 'other-bots') END, requested) FILTER (WHERE is_page) AS bot,
+		user_agent,
+		max(json_extract_scalar(headers, '$["signature-agent"]')) AS signature_agent,
+		max(asn) AS asn,
+		coalesce(max(c_country), '') AS country,
+		count_if(is_page) AS requests,
+		count(DISTINCT page) FILTER (WHERE is_page) AS pages,
+		count_if(is_page AND sc_status = 404) AS not_found,
+		count_if(is_page AND wants_markdown) AS markdown,
+		count_if(regexp_like(page, '(?i)\\.(avif|css|gif|ico|jpe?g|js|png|svg|webp|woff2?)$')) AS assets,
+		count_if(page = '/robots.txt') > 0 AS read_robots_txt,
+		count_if(regexp_like(page, '(?i)sitemap.*\\.xml$')) > 0 AS read_sitemap,
+		slice(array_distinct(array_agg(page ORDER BY requested) FILTER (WHERE is_page)), 1, 50) AS visited
+	FROM numbered
+	GROUP BY day, c_ip, user_agent, visit
+	HAVING count_if(is_page) > 0
+)
+SELECT ${Object.keys(visitsColumns).join(', ')}
+FROM visits
+WHERE audience NOT IN ('people', 'own') AND bot <> 'ChatGPT-User'`;
 
 /**
  * Counts the requests of yesterday and today again and saves them in phpstan_org.page_requests,

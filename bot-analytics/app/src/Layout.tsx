@@ -3,11 +3,13 @@ import type {Access} from './Access.ts';
 import type {Analytics, RouteName} from './Analytics.ts';
 import logo from './favicon.svg';
 import {BotPage, BotsPage, OverviewPage} from './pages.tsx';
+import {VisitsPage} from './VisitsPage.tsx';
 
 const pages: Record<RouteName, (analytics: Analytics) => JSX.Element> = {
 	overview: OverviewPage,
 	bots: BotsPage,
 	bot: BotPage,
+	visits: VisitsPage,
 };
 
 export function Layout(analytics: Analytics, access: Access): JSX.Element {
@@ -24,6 +26,7 @@ export function Layout(analytics: Analytics, access: Access): JSX.Element {
 				<nav class="flex gap-1 text-sm font-medium">
 					{NavigationLink(analytics, 'Overview', 'overview', ['overview'])}
 					{NavigationLink(analytics, 'Bots', 'bots', ['bots', 'bot'])}
+					{NavigationLink(analytics, 'Visits', 'visits', ['visits'])}
 				</nav>
 				<div class="ml-auto flex items-center gap-2">
 					{ThemeSwitcher()}
@@ -69,7 +72,7 @@ function NavigationLink(analytics: Analytics, label: string, name: RouteName, ac
 function ErrorMessage(analytics: Analytics, error: string): JSX.Element {
 	return (
 		<div role="alert" class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
-			<span class="min-w-0 flex-1">{`The report could not be loaded. ${error}`}</span>
+			<span class="min-w-0 flex-1">{`The data could not be loaded. ${error}`}</span>
 			<button type="button" class="cursor-pointer font-semibold hover:underline" ko-click={() => void analytics.load()}>Try again</button>
 			<a class="font-semibold hover:underline" {...analytics.router.link(() => ({name: 'overview'}))}>Reset filters</a>
 		</div>

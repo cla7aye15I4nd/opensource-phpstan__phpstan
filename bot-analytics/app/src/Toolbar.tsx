@@ -14,29 +14,14 @@ const comparisons: Record<Comparison, string> = {
 	none: 'No comparison',
 };
 
-/** Filters on the left, the period and the comparison on the right. */
-export function Toolbar(analytics: Analytics): JSX.Element {
+/** Filters on the left, the period and the comparison on the right. Visits have only some of them. */
+export function Toolbar(analytics: Analytics, filters: readonly FilterName[] = filterNames, isCompared = true): JSX.Element {
 	return (
 		<div class="relative mb-4 flex flex-wrap items-center gap-2">
 			<div class="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 sm:basis-0">
-				{ko.pureComputed(() => filterNames.map((name) => FilterChip(analytics, name)).filter((chip) => chip !== null))}
+				{ko.pureComputed(() => filters.map((name) => FilterChip(analytics, name)).filter((chip) => chip !== null))}
 			</div>
-			<div {...component(Dropdown, {
-				title: 'Compare with',
-				label: ko.pureComputed(() => analytics.comparison() === 'none' ? 'No comparison' : `vs. ${comparisons[analytics.comparison()]?.toLowerCase()}`),
-				content: (close) => (
-					<div>
-						{Object.entries(comparisons).map(([comparison, label]) => Option(
-							analytics,
-							label,
-							() => analytics.comparison() === comparison,
-							{compare: comparison === 'previous_period' ? undefined : comparison},
-							close,
-						))}
-					</div>
-				),
-			})}
-			/>
+			{isCompared ? ComparisonOptions(analytics) : null}
 			<div {...component(Dropdown, {
 				title: 'Period',
 				label: ko.pureComputed(() => {
@@ -49,6 +34,27 @@ export function Toolbar(analytics: Analytics): JSX.Element {
 			})}
 			/>
 		</div>
+	);
+}
+
+function ComparisonOptions(analytics: Analytics): JSX.Element {
+	return (
+		<div {...component(Dropdown, {
+			title: 'Compare with',
+			label: ko.pureComputed(() => analytics.comparison() === 'none' ? 'No comparison' : `vs. ${comparisons[analytics.comparison()]?.toLowerCase()}`),
+			content: (close) => (
+				<div>
+					{Object.entries(comparisons).map(([comparison, label]) => Option(
+						analytics,
+						label,
+						() => analytics.comparison() === comparison,
+						{compare: comparison === 'previous_period' ? undefined : comparison},
+						close,
+					))}
+				</div>
+			),
+		})}
+		/>
 	);
 }
 

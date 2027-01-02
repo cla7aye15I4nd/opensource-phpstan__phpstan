@@ -17,6 +17,6 @@
     "mutators": {
         "@default": true,
         // The validator calls the method by reflection, so its visibility makes no difference
-        "PublicVisibility": {"ignore": ["App\\Report\\ReportQuery::validate"]}
+        "PublicVisibility": {"ignore": ["App\\Report\\ReportQuery::validate", "App\\Visits\\VisitsQuery::validate"]}
     }
 }

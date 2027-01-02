@@ -17,7 +17,7 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Construct } from 'constructs';
 import * as path from 'node:path';
-import { accessLogsQueries, updatePageRequests } from './access-logs-queries';
+import { accessLogsQueries, updatePageRequests, visitsColumns, visitsView } from './access-logs-queries';
 
 // What CloudFront logs about each request, with the types for Athena, which tells
 // the fields apart only by their order.
@@ -308,6 +308,32 @@ export class WebsiteStack extends cdk.Stack {
 				},
 			},
 		});
+
+		// What CREATE VIEW in Athena would save. The logs are read whenever somebody reads the view.
+		const view = {
+			originalSql: visitsView,
+			catalog: 'awsdatacatalog',
+			schema: 'phpstan_org',
+			columns: Object.entries(visitsColumns).map(([name, [, type]]) => ({ name, type })),
+		};
+		new glue.CfnTable(this, 'VisitsView', {
+			catalogId: this.account,
+			databaseName: database.ref,
+			tableInput: {
+				name: 'visits',
+				description: 'Visits of bots and scripts, counted from the access logs',
+				tableType: 'VIRTUAL_VIEW',
+				parameters: { presto_view: 'true', comment: 'Presto View' },
+				viewOriginalText: `/* Presto View: ${Buffer.from(JSON.stringify(view)).toString('base64')} */`,
+				viewExpandedText: '/* Presto View */',
+				partitionKeys: [],
+				storageDescriptor: {
+					location: '',
+					serdeInfo: {},
+					columns: Object.entries(visitsColumns).map(([name, [type]]) => ({ name, type })),
+				},
+			},
+		}).addDependency(table);
 
 		const workGroup = new athena.CfnWorkGroup(this, 'AccessLogsWorkGroup', {
 			name: 'phpstan-org-access-logs',

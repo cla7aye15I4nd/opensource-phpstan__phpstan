@@ -1,11 +1,11 @@
 import ko from '@tko/build.reference';
 import {ApiError, callApi} from './api.ts';
-import type {Audience, Comparison, ReportQuery, ReportResponse} from './apiTypes.ts';
+import type {Audience, Comparison, ReportQuery, ReportResponse, VisitsQuery, VisitsResponse} from './apiTypes.ts';
 import {daysOf, defaultPreset, isPreset, type Days, type Preset} from './periods.ts';
 import {Router, type RouteLocation} from './Router.ts';
 import {buildQuery} from './routes.ts';
 
-export type RouteName = 'overview' | 'bots' | 'bot';
+export type RouteName = 'overview' | 'bots' | 'bot' | 'visits';
 
 /** Parameters of the address that narrow the report down. */
 export const filterNames = ['audience', 'bot', 'page', 'referrer', 'country', 'format'] as const satisfies (keyof ReportQuery)[];
@@ -13,7 +13,7 @@ export const filterNames = ['audience', 'bot', 'page', 'referrer', 'country', 'f
 export type FilterName = typeof filterNames[number];
 
 /** Values come from the address, so the API has to check them. */
-type ReportParameters = Record<keyof ReportQuery, string | undefined>;
+type Parameters = Partial<Record<keyof ReportQuery | keyof VisitsQuery, string | undefined>>;
 
 type QueryChange = Partial<Record<FilterName | 'period' | 'from' | 'to' | 'compare', string | undefined>>;
 
@@ -26,10 +26,13 @@ export class Analytics {
 		{name: 'overview', path: '/'},
 		{name: 'bots', path: '/bots'},
 		{name: 'bot', path: '/bots/:bot'},
+		{name: 'visits', path: '/visits'},
 	]);
 
 	/** Stays until the next one is loaded. */
 	readonly report = ko.observable<ReportResponse | null>(null);
+	/** Only on their page, which has them instead of the report. */
+	readonly visits = ko.observable<VisitsResponse | null>(null);
 	readonly isLoading = ko.observable(false);
 	readonly error = ko.observable<string | null>(null);
 
@@ -43,7 +46,7 @@ export class Analytics {
 
 	readonly comparison = ko.pureComputed(() => this.router.currentRoute().query.compare as Comparison | undefined ?? 'previous_period');
 
-	private readonly loaded = new Map<string, {report: ReportResponse; at: number}>();
+	private readonly loaded = new Map<string, {show: () => void; at: number}>();
 
 	private request: AbortController | null = null;
 
@@ -82,11 +85,13 @@ export class Analytics {
 			return;
 		}
 
+		const isVisits = this.router.currentRoute().name === 'visits';
 		const query = buildQuery(this.parameters());
-		const known = this.loaded.get(query);
+		const key = `${isVisits} ${query}`;
+		const known = this.loaded.get(key);
 		if (known !== undefined) {
 			// right away, so that the browser can restore the scroll position after going back
-			this.report(known.report);
+			known.show();
 			if (Date.now() - known.at < FRESH_FOR) {
 				return;
 			}
@@ -96,10 +101,18 @@ export class Analytics {
 		this.request = request;
 		this.isLoading(true);
 		try {
-			const report = await callApi('GET /api/report', {query, signal: request.signal});
-			this.loaded.set(query, {report, at: Date.now()});
+			const options = {query, signal: request.signal};
+			let show: () => void;
+			if (isVisits) {
+				const visits = await callApi('GET /api/visits', options);
+				show = () => this.visits(visits);
+			} else {
+				const report = await callApi('GET /api/report', options);
+				show = () => this.report(report);
+			}
+			this.loaded.set(key, {show, at: Date.now()});
 			if (this.request === request) {
-				this.report(report);
+				show();
 			}
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) {
@@ -115,8 +128,11 @@ export class Analytics {
 	}
 
 	/** Only from the route. A computed may still have its old value when the route notifies load(). */
-	private parameters(): ReportParameters {
+	private parameters(): Parameters {
 		const {name, params, query} = this.router.currentRoute();
+		if (name === 'visits') {
+			return {...daysIn(query), audience: query.audience, bot: query.bot};
+		}
 
 		return {
 			...daysIn(query),

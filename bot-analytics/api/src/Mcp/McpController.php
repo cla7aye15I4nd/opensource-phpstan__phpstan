@@ -32,7 +32,7 @@ final readonly class McpController
         $readOnly = new ToolAnnotations(readOnlyHint: true, openWorldHint: false);
         $server = Server::builder()
             ->setServerInfo('phpstan.org traffic', '1.0.0')
-            ->setInstructions('Who reads phpstan.org, including AI agents and other bots. Start with report. Use query for anything else, such as raw access logs.')
+            ->setInstructions('Who reads phpstan.org, including AI agents and other bots. Start with report. Use query for anything else, such as visits of bots or raw access logs.')
             ->setLogger($this->logger)
             ->addTool($this->tools->report(...), 'report', annotations: $readOnly)
             ->addTool($this->tools->query(...), 'query', annotations: $readOnly)

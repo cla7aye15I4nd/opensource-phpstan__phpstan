@@ -14,7 +14,7 @@ Both stacks deploy to `us-east-1` (required for CloudFront + ACM).
 | Stack | Defined in | Resources |
 | --- | --- | --- |
 | `PhpstanOrgGithubOidc` | `lib/github-oidc-stack.ts` | GitHub OIDC provider + `phpstan-org-infra-deploy` role (used by `website-infra.yml` to deploy this CDK app) |
-| `PhpstanOrgWebsite` | `lib/website-stack.ts` | S3 bucket (OAC, private, versioned), CloudFront distribution carrying all three aliases (apex + www + `new.phpstan.org`), CF Function 2.0, Response Headers Policy, ACM cert (DNS-validated, covers all 3 hostnames), the `new.phpstan.org` Route 53 record, the access logs bucket, their delivery, their Athena table and its saved queries, the hourly counts of requests for the traffic dashboard, and `phpstan-org-website-deploy` role (used by `website.yml` to sync content + invalidate) |
+| `PhpstanOrgWebsite` | `lib/website-stack.ts` | S3 bucket (OAC, private, versioned), CloudFront distribution carrying all three aliases (apex + www + `new.phpstan.org`), CF Function 2.0, Response Headers Policy, ACM cert (DNS-validated, covers all 3 hostnames), the `new.phpstan.org` Route 53 record, the access logs bucket, their delivery, their Athena table, its saved queries and the view with visits, the hourly counts of requests for the traffic dashboard, and `phpstan-org-website-deploy` role (used by `website.yml` to sync content + invalidate) |
 
 `bin/infra.ts` is the CDK app entrypoint. It hard-codes the account/region/repo/zone constants. No runtime flags.
 
@@ -81,6 +81,8 @@ The table `phpstan_org.access_logs` reads the files as they are. In the Athena c
 - `phpstan_org.page_requests` holds the number of requests by hour, page, audience, bot, referrer, country and format. It has no IP addresses, so it is never deleted. The dashboard in `bot-analytics/` reads it.
 - EventBridge Scheduler updates it at the 20th minute of every hour with the `MERGE` from `lib/access-logs-queries.ts`, which counts yesterday and today (UTC) again. A change of the rules for bots therefore corrects only these two days. When the updates fail for longer, the days in between have to be added by hand while their logs still exist. A failure sends an email.
 - Each request has one audience: people, AI agents, AI search, AI training, other bots, scripts or our own traffic (the link check in `website-links.yml` and the crawler of our search), which the dashboard leaves out of every total. The names of bots are also in `bot-analytics/api/src/Traffic/Bot.php`.
+- `phpstan_org.visits` is a view with one row for each visit of a bot or a script: requests from one IP address with one User-Agent, until it is silent for 30 minutes or the day ends (UTC). The IP address itself is not in it. People and our own traffic are left out, and so is ChatGPT-User, which changes its IP address with each request.
+- The view stores nothing and reads the logs each time, so filter it by `day` as well. CloudFormation creates it from `visitsView` in the format that Athena uses for `CREATE VIEW`. **Every column has to be in `visitsColumns` with both its Hive and its Athena type**, otherwise Athena calls the view stale.
 
 ## Project layout
 
@@ -118,7 +120,7 @@ website/infra/
 ```sh
 npm ci             # install (run after pulling)
 npm run check      # tsc --noEmit
-npm test           # vitest run — 39 tests (edge function + stack assertions)
+npm test           # vitest run — 40 tests (edge function + stack assertions)
 npm run synth      # cdk synth --all (no AWS creds needed)
 npm run diff       # cdk diff --all (needs AWS creds for the target account)
 npm run deploy     # cdk deploy --all

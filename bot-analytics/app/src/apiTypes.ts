@@ -90,10 +90,43 @@ export interface SignInChallengeResponse {
 	domain: string;
 }
 
+export interface VisitResponse {
+	started: string;
+	seconds: number;
+	audience: Audience;
+	bot: Bot;
+	label: string;
+	userAgent: string;
+	signatureAgent: string;
+	network: string;
+	country: string;
+	requests: number;
+	pages: number;
+	notFound: number;
+	markdown: number;
+	assets: number;
+	readRobotsTxt: boolean;
+	readSitemap: boolean;
+	visited: string[];
+}
+
+export interface VisitsQuery {
+	from: string;
+	to: string;
+	audience?: Audience | null;
+	bot?: Bot | null;
+}
+
+export interface VisitsResponse {
+	total: number;
+	visits: VisitResponse[];
+}
+
 export interface AnalyticsApi {
 	'DELETE /api/session': {query: undefined; request: undefined; response: undefined};
 	'GET /api/report': {query: ReportQuery; request: undefined; response: ReportResponse};
 	'GET /api/session': {query: undefined; request: undefined; response: SessionResponse};
+	'GET /api/visits': {query: VisitsQuery; request: undefined; response: VisitsResponse};
 	'POST /api/passkey': {query: undefined; request: PasskeyPayload; response: undefined};
 	'POST /api/passkey/challenge': {query: undefined; request: SetupPayload; response: RegistrationChallengeResponse};
 	'POST /api/session': {query: undefined; request: PasskeyPayload; response: undefined};
