@@ -9,7 +9,7 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-/** Challenges and sessions. DynamoDB deletes them by their expiresAt. */
+/** Challenges, sessions and access tokens. DynamoDB deletes them by their expiresAt. */
 final readonly class TokenStorage
 {
     public function __construct(
@@ -20,9 +20,9 @@ final readonly class TokenStorage
     ) {
     }
 
-    public function issue(TokenPurpose $purpose): Token
+    public function issue(TokenPurpose $purpose, string $prefix = ''): Token
     {
-        $token = Token::issue($purpose, $this->clock->now());
+        $token = Token::issue($purpose, $this->clock->now(), $prefix);
         $this->dynamoDb->putItem([
             'TableName' => $this->table,
             'Item' => [...self::key($purpose, $token->secret), 'expiresAt' => ['N' => (string) $token->expiresAt->getTimestamp()]],

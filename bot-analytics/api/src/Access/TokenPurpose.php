@@ -15,11 +15,18 @@ enum TokenPurpose: string
     /** Held by the cookie of a signed-in browser. */
     case Session = 'session';
 
+    /** Signed by the passkey to let claude.ai use the MCP server. */
+    case Authorization = 'authorization';
+
+    /** Sent by claude.ai with each request for the MCP server. */
+    case AccessToken = 'access-token';
+
     public function expiresAt(DateTimeImmutable $now): DateTimeImmutable
     {
         return $now->modify(match ($this) {
-            self::Registration, self::SignIn => '+5 minutes',
+            self::Registration, self::SignIn, self::Authorization => '+5 minutes',
             self::Session => '+28 days',
+            self::AccessToken => '+1 hour',
         });
     }
 }

@@ -104,7 +104,7 @@ assert($router instanceof RouterInterface);
 
 $endpoints = [];
 foreach ($router->getRouteCollection() as $name => $route) {
-    if ($name === 'mcp') {
+    if (in_array($name, ['mcp', 'mcp_claude', 'oauth_resource', 'oauth_server', 'oauth_token'], true)) {
         continue; // for agents, not for the app
     }
     [$class, $method] = explode('::', $route->getDefault('_controller')) + [1 => '__invoke'];

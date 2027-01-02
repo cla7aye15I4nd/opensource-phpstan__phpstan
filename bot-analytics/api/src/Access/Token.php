@@ -4,16 +4,17 @@ namespace App\Access;
 
 use DateTimeImmutable;
 
-/** A secret given to the browser, of which we keep only the hash. */
+/** A secret given to the browser or to claude.ai, of which we keep only the hash. */
 final readonly class Token
 {
     public function __construct(public TokenPurpose $purpose, public string $secret, public DateTimeImmutable $expiresAt)
     {
     }
 
-    public static function issue(TokenPurpose $purpose, DateTimeImmutable $now): self
+    /** @param string $prefix what the secret belongs to, which is not secret itself */
+    public static function issue(TokenPurpose $purpose, DateTimeImmutable $now, string $prefix = ''): self
     {
-        return new self($purpose, bin2hex(random_bytes(32)), $purpose->expiresAt($now));
+        return new self($purpose, $prefix . bin2hex(random_bytes(32)), $purpose->expiresAt($now));
     }
 
     public static function hash(string $secret): string

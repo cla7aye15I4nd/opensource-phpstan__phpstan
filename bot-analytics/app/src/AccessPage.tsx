@@ -2,7 +2,7 @@ import ko from '@tko/build.reference';
 import {when} from '../../../website/src/js/tsx.ts';
 import type {Access} from './Access.ts';
 
-const buttonClass = 'mt-5 w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-default disabled:opacity-60';
+export const buttonClass = 'mt-5 w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-default disabled:opacity-60';
 
 /** Shown instead of the dashboard until its owner signs in. */
 export function AccessPage(access: Access): JSX.Element {
@@ -19,12 +19,16 @@ export function AccessPage(access: Access): JSX.Element {
 							return access.error() === null ? null : <button type="button" class={buttonClass} ko-click={() => void access.check()}>Try again</button>;
 					}
 				})}
-				{when(() => access.error() !== null, () => (
-					<p role="alert" class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800" ko-text={access.error} />
-				))}
+				{ErrorMessage(access.error)}
 			</main>
 		</div>
 	);
+}
+
+export function ErrorMessage(error: ko.Observable<string | null>): ko.PureComputed<JSX.Element | null> {
+	return when(() => error() !== null, () => (
+		<p role="alert" class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800" ko-text={error} />
+	));
 }
 
 function SetupForm(access: Access): JSX.Element {

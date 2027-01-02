@@ -115,7 +115,7 @@ export class AnalyticsStack extends cdk.Stack {
 			},
 		});
 
-		table.grant(fn, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem');
+		table.grant(fn, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem');
 		// website/infra creates the workgroup, the tables and their buckets. Agents run any SQL
 		// through the MCP server, so these permissions are what keeps it from changing anything.
 		fn.addToRolePolicy(new iam.PolicyStatement({
@@ -148,6 +148,14 @@ export class AnalyticsStack extends cdk.Stack {
 				referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.SAME_ORIGIN, override: true },
 			},
 		});
+		const apiBehavior: cloudfront.BehaviorOptions = {
+			origin: new origins.HttpOrigin(`${api.apiId}.execute-api.${this.region}.amazonaws.com`),
+			viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+			allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+			cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+			originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+			responseHeadersPolicy,
+		};
 		const distribution = new cloudfront.Distribution(this, 'Distribution', {
 			comment: 'Traffic dashboard of phpstan.org',
 			domainNames: [props.domainName],
@@ -177,14 +185,9 @@ export class AnalyticsStack extends cdk.Stack {
 				}],
 			},
 			additionalBehaviors: {
-				'/api/*': {
-					origin: new origins.HttpOrigin(`${api.apiId}.execute-api.${this.region}.amazonaws.com`),
-					viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
-					allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-					cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-					originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-					responseHeadersPolicy,
-				},
+				'/api/*': apiBehavior,
+				// where claude.ai looks for the OAuth server of the API
+				'/.well-known/oauth-*': apiBehavior,
 			},
 		});
 

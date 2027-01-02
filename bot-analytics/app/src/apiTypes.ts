@@ -10,6 +10,16 @@ export interface AudienceResponse {
 	previousSeries: number[] | null;
 }
 
+export interface AuthorizationChallengeResponse {
+	challenge: string;
+	domain: string;
+	deniedUrl: string;
+}
+
+export interface AuthorizationResponse {
+	redirectUrl: string;
+}
+
 export type Bot = 'ChatGPT-User' | 'Claude-User' | 'Perplexity-User' | 'Google-Agent' | 'GoogleAgent-URLContext' | 'MistralAI-User' | 'meta-externalfetcher' | 'Amzn-User' | 'ExaUser' | 'DuckAssistBot' | 'OAI-SearchBot' | 'Claude-SearchBot' | 'PerplexityBot' | 'ExaSearchBot' | 'meta-webindexer' | 'GPTBot' | 'ClaudeBot' | 'CCBot' | 'meta-externalagent' | 'Amazonbot' | 'Bytespider' | 'Googlebot' | 'bingbot' | 'Applebot' | 'YandexBot' | 'AhrefsBot' | 'SemrushBot' | 'phpstan-link-check' | 'Algolia Crawler' | 'markdown-browser' | 'other-bots' | 'scripts';
 
 export interface BotResponse {
@@ -127,6 +137,8 @@ export interface AnalyticsApi {
 	'GET /api/report': {query: ReportQuery; request: undefined; response: ReportResponse};
 	'GET /api/session': {query: undefined; request: undefined; response: SessionResponse};
 	'GET /api/visits': {query: VisitsQuery; request: undefined; response: VisitsResponse};
+	'POST /api/oauth/authorization': {query: undefined; request: PasskeyPayload; response: AuthorizationResponse};
+	'POST /api/oauth/authorization/challenge': {query: undefined; request: undefined; response: AuthorizationChallengeResponse};
 	'POST /api/passkey': {query: undefined; request: PasskeyPayload; response: undefined};
 	'POST /api/passkey/challenge': {query: undefined; request: SetupPayload; response: RegistrationChallengeResponse};
 	'POST /api/session': {query: undefined; request: PasskeyPayload; response: undefined};

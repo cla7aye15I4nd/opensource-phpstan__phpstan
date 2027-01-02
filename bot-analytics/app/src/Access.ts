@@ -63,7 +63,7 @@ export class Access {
 	}
 }
 
-function messageOf(e: unknown, refused?: string): string {
+export function messageOf(e: unknown, refused?: string): string {
 	if (e instanceof ApiError && e.status === 403 && refused !== undefined) {
 		return refused;
 	}

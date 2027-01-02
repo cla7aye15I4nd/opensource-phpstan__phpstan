@@ -13,15 +13,6 @@ use PHPUnit\Framework\Attributes\TestWith;
 final class AccessTest extends ApiTestCase
 {
     private const string REPORT = '/api/report?from=2026-12-01&to=2026-12-02';
-    private const string SETUP_CODE = 'test-setup-code';
-
-    private Authenticator $authenticator;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->authenticator = new Authenticator();
-    }
 
     public function testTheFirstVisitCreatesThePasskeyAndTheNextOneNeedsIt(): void
     {
@@ -178,33 +169,9 @@ final class AccessTest extends ApiTestCase
         self::assertSame(['passkey', 'session#' . hash('sha256', $secret)], $ids);
     }
 
-    private function setUpPasskey(): void
-    {
-        $challenge = $this->challenge('/api/passkey/challenge', ['setupCode' => self::SETUP_CODE]);
-        $this->post('/api/passkey', ['challenge' => $challenge, 'credential' => $this->authenticator->create($challenge)]);
-        self::assertResponseStatusCodeSame(204);
-    }
-
     private function passkey(): ?string
     {
         return self::getContainer()->get(PasskeyStorage::class)->find();
-    }
-
-    /** @param array<string, string> $payload */
-    private function challenge(string $path, array $payload = []): string
-    {
-        $this->post($path, $payload);
-        self::assertResponseIsSuccessful();
-        $challenge = $this->json()['challenge'] ?? null;
-        self::assertIsString($challenge);
-
-        return $challenge;
-    }
-
-    /** @param array<string, string> $payload */
-    private function post(string $path, array $payload): void
-    {
-        $this->client->jsonRequest('POST', $path, $payload);
     }
 
     /** @return array<mixed> */
@@ -214,11 +181,5 @@ final class AccessTest extends ApiTestCase
         self::assertResponseIsSuccessful();
 
         return $this->json();
-    }
-
-    /** @return array<mixed> */
-    private function json(): array
-    {
-        return (array) json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 }

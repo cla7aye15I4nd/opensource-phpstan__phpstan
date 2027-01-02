@@ -26,7 +26,10 @@ describe('AnalyticsStack', () => {
 		template.hasResourceProperties('AWS::CloudFront::Distribution', {
 			DistributionConfig: Match.objectLike({
 				Aliases: ['analytics.example.com'],
-				CacheBehaviors: [Match.objectLike({ PathPattern: '/api/*', AllowedMethods: Match.arrayWith(['POST', 'DELETE']) })],
+				CacheBehaviors: [
+					Match.objectLike({ PathPattern: '/api/*', AllowedMethods: Match.arrayWith(['POST', 'DELETE']) }),
+					Match.objectLike({ PathPattern: '/.well-known/oauth-*' }),
+				],
 			}),
 		});
 	});

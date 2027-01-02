@@ -18,6 +18,16 @@ security:
                         algorithms: ['RS256']
                         # Amp sends an ID token, whose type is only JWT
                         enforce_at_jwt_type: false
+        claude:
+            pattern: ^/api/mcp/claude$
+            stateless: true
+            # required, but not used: the token handler loads the user
+            provider: amp
+            # a token that claude.ai gets after the owner allows it with the passkey, see src/OAuth
+            access_token:
+                token_handler: App\OAuth\ClaudeAuthenticator
+                failure_handler: App\OAuth\ClaudeAuthenticator
+            entry_point: App\OAuth\ClaudeAuthenticator
         main:
             lazy: true
             stateless: true
@@ -26,6 +36,9 @@ security:
             entry_point: App\Access\SessionAuthenticator
     access_control:
         - {path: ^/api/mcp$, roles: ROLE_AMP}
+        - {path: ^/api/mcp/claude$, roles: ROLE_CLAUDE}
+        # how claude.ai gets the token
+        - {path: '^/(api/oauth/|\.well-known/oauth-)', roles: PUBLIC_ACCESS}
         - {path: '^/api/(session|passkey)(/|$)', roles: PUBLIC_ACCESS}
         # everything else, including what will be added
         - {path: ^/, roles: ROLE_OWNER}

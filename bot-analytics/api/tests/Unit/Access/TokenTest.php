@@ -29,6 +29,8 @@ final class TokenTest extends TestCase
         yield 'session' => [TokenPurpose::Session, '2027-01-30 11:42:09 UTC', '2027-01-30 11:42:10 UTC'];
         yield 'registration' => [TokenPurpose::Registration, '2027-01-02 11:47:09 UTC', '2027-01-02 11:47:10 UTC'];
         yield 'sign-in' => [TokenPurpose::SignIn, '2027-01-02 11:47:09 UTC', '2027-01-02 11:47:10 UTC'];
+        yield 'authorization' => [TokenPurpose::Authorization, '2027-01-02 11:47:09 UTC', '2027-01-02 11:47:10 UTC'];
+        yield 'access token' => [TokenPurpose::AccessToken, '2027-01-02 12:42:09 UTC', '2027-01-02 12:42:10 UTC'];
     }
 
     public function testCannotBeGuessed(): void
@@ -38,6 +40,11 @@ final class TokenTest extends TestCase
 
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $first->secret);
         self::assertNotSame($first->secret, $second->secret);
+    }
+
+    public function testStartsWithWhatItBelongsTo(): void
+    {
+        self::assertMatchesRegularExpression('/^connection\.[0-9a-f]{64}$/D', Token::issue(TokenPurpose::AccessToken, new DateTimeImmutable(), 'connection.')->secret);
     }
 
     public function testKeepsOnlyTheHash(): void

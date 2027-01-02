@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** Lets agents in Amp ask about the traffic. AmpUserProvider says which ones. */
+/** Lets agents in Amp and claude.ai ask about the traffic. AmpUserProvider and App\OAuth say which ones. */
 #[AsController]
 final readonly class McpController
 {
@@ -27,6 +27,7 @@ final readonly class McpController
 
     /** Without sessions, because each request may reach another instance of the Lambda function. */
     #[Route('/api/mcp', name: 'mcp', methods: ['POST'], format: 'json')]
+    #[Route('/api/mcp/claude', name: 'mcp_claude', methods: ['POST'], format: 'json')]
     public function __invoke(Request $request): Response
     {
         $readOnly = new ToolAnnotations(readOnlyHint: true, openWorldHint: false);

@@ -1,7 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import {defineConfig} from 'vite';
 
-const proxy = {'/api': process.env.API_URL ?? 'http://127.0.0.1:8000'};
+const api = process.env.API_URL ?? 'http://127.0.0.1:8000';
+// the same paths as in infra/lib/analytics-stack.ts
+const proxy = {'/api': api, '/.well-known/oauth-': api};
 
 export default defineConfig({
 	plugins: [tailwindcss()],
