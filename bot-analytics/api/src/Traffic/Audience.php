@@ -16,4 +16,6 @@ enum Audience: string
     case OtherBots = 'other_bots';
     /** curl, HTTP libraries and everything else that may be anyone. */
     case Scripts = 'scripts';
+    /** Our link check and the crawler of our search. Only the list of bots has them, no total does. */
+    case Own = 'own';
 }

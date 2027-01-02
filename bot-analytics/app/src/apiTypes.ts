@@ -1,6 +1,6 @@
 // Generated from the classes in bot-analytics/api by its bin/generate-api-types. Do not edit.
 
-export type Audience = 'people' | 'ai_agents' | 'ai_search' | 'ai_training' | 'other_bots' | 'scripts';
+export type Audience = 'people' | 'ai_agents' | 'ai_search' | 'ai_training' | 'other_bots' | 'scripts' | 'own';
 
 export interface AudienceResponse {
 	audience: Audience;
@@ -10,7 +10,7 @@ export interface AudienceResponse {
 	previousSeries: number[] | null;
 }
 
-export type Bot = 'ChatGPT-User' | 'Claude-User' | 'Perplexity-User' | 'Google-Agent' | 'GoogleAgent-URLContext' | 'MistralAI-User' | 'meta-externalfetcher' | 'Amzn-User' | 'OAI-SearchBot' | 'Claude-SearchBot' | 'PerplexityBot' | 'GPTBot' | 'ClaudeBot' | 'CCBot' | 'meta-externalagent' | 'Amazonbot' | 'Bytespider' | 'Googlebot' | 'bingbot' | 'Applebot' | 'YandexBot' | 'AhrefsBot' | 'SemrushBot' | 'markdown-browser' | 'other-bots' | 'scripts';
+export type Bot = 'ChatGPT-User' | 'Claude-User' | 'Perplexity-User' | 'Google-Agent' | 'GoogleAgent-URLContext' | 'MistralAI-User' | 'meta-externalfetcher' | 'Amzn-User' | 'ExaUser' | 'DuckAssistBot' | 'OAI-SearchBot' | 'Claude-SearchBot' | 'PerplexityBot' | 'ExaSearchBot' | 'meta-webindexer' | 'GPTBot' | 'ClaudeBot' | 'CCBot' | 'meta-externalagent' | 'Amazonbot' | 'Bytespider' | 'Googlebot' | 'bingbot' | 'Applebot' | 'YandexBot' | 'AhrefsBot' | 'SemrushBot' | 'phpstan-link-check' | 'Algolia Crawler' | 'markdown-browser' | 'other-bots' | 'scripts';
 
 export interface BotResponse {
 	bot: Bot;

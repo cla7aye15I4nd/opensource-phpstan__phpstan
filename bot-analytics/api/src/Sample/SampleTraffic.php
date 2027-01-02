@@ -40,6 +40,12 @@ final readonly class SampleTraffic
         'SemrushBot' => 170,
         'other-bots' => 260,
         'scripts' => 430,
+        'ExaUser' => 60,
+        'DuckAssistBot' => 15,
+        'ExaSearchBot' => 190,
+        'meta-webindexer' => 120,
+        'phpstan-link-check' => 6000,
+        'Algolia Crawler' => 2800,
     ];
 
     private const array PAGES_OF_PEOPLE = [

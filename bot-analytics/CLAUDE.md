@@ -19,6 +19,7 @@ The data come from `website/infra`: it logs the requests and every hour adds the
 - `TrafficRepository` reads from Athena in `prod`. In `dev` and `test`, it makes the numbers up (`src/Sample`).
 - A report ends with the last hour that is over, and is compared with a period of the same length. Days are in UTC, as in the logs.
 - Classes that end with `Response` are what the API returns. Classes that end with `Payload` are what it accepts. After changing them or `ReportQuery`, run `bin/generate-api-types`, which writes `app/src/apiTypes.ts`.
+- Our own traffic (`Audience::Own`) is only at the end of the list of bots, in gray. No total, chart or other list has it, which `TrafficQuery` and `ReportBuilder` take care of.
 - `Bot` has the same names as the list in `website/infra/lib/access-logs-queries.ts`. Change both.
 
 ### Access

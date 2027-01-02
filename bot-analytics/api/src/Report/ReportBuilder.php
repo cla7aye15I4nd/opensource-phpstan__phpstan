@@ -19,7 +19,7 @@ final readonly class ReportBuilder
             $comparedPeriod === null ? null : PeriodResponse::of($comparedPeriod),
             $period->interval(),
             $this->audiences($period, $current, $previous),
-            array_map($this->bot(...), $this->rows($current->bots, $previous?->bots)),
+            $this->bots($current, $previous),
             $this->rows($current->pages, $previous?->pages),
             $this->rows($current->missingPages, $previous?->missingPages),
             $this->rows($current->referrers, $previous?->referrers),
@@ -44,14 +44,24 @@ final readonly class ReportBuilder
                 $series,
                 $previousSeries,
             );
-        }, Audience::cases());
+        }, array_filter(Audience::cases(), static fn (Audience $audience) => $audience !== Audience::Own));
     }
 
-    private function bot(CountResponse $count): BotResponse
+    /** @return list<BotResponse> */
+    private function bots(TrafficCounts $current, ?TrafficCounts $previous): array
     {
-        $bot = Bot::from($count->value);
+        $others = $own = [];
+        foreach ($this->rows($current->bots, $previous?->bots) as $count) {
+            $bot = Bot::from($count->value);
+            $row = new BotResponse($bot, $bot->label(), $bot->operator(), $bot->audience(), $count->requests, $count->previous);
+            if ($bot->audience() === Audience::Own) {
+                $own[] = $row;
+            } else {
+                $others[] = $row;
+            }
+        }
 
-        return new BotResponse($bot, $bot->label(), $bot->operator(), $bot->audience(), $count->requests, $count->previous);
+        return [...$others, ...$own];
     }
 
     /**

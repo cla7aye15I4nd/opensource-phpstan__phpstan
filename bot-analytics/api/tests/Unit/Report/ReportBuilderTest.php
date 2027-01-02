@@ -94,6 +94,21 @@ final class ReportBuilderTest extends TestCase
         self::assertEquals([new CountResponse('html', 7, 5)], $report->formats);
     }
 
+    public function testOurOwnTrafficIsLastDespiteHavingTheMostRequests(): void
+    {
+        $report = new ReportBuilder()->build(
+            $this->period,
+            new TrafficCounts(bots: ['GPTBot' => 3, 'phpstan-link-check' => 50, 'scripts' => 8, 'Algolia Crawler' => 90]),
+            null,
+            null,
+        );
+
+        self::assertSame(
+            [Bot::Scripts, Bot::Gpt, Bot::Algolia, Bot::LinkCheck],
+            array_map(static fn (BotResponse $bot) => $bot->bot, $report->bots),
+        );
+    }
+
     public function testHasNothingPreviousWithoutComparison(): void
     {
         $report = new ReportBuilder()->build($this->period, new TrafficCounts(pages: ['/a' => 1]), null, null);

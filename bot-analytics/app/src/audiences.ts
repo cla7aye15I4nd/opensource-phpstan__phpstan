@@ -45,6 +45,12 @@ export const audienceTexts: Record<Audience, AudienceText> = {
 		background: 'bg-scripts',
 		fill: 'fill-scripts',
 	},
+	own: {
+		label: 'Our own traffic',
+		description: 'The link check in CI and the crawler of our search. Not a part of any number above.',
+		background: 'bg-gray-300',
+		fill: 'fill-gray-300',
+	},
 };
 
 export const aiAudiences: readonly Audience[] = ['ai_agents', 'ai_search', 'ai_training'];

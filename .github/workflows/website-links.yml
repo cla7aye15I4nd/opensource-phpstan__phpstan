@@ -52,6 +52,9 @@ jobs:
       #   client with a Cloudflare bot challenge (403, cf-mitigated: challenge).
       #   x.com (formerly twitter.com) answers 403 to GitHub Actions runners.
       #
+      # The name at the end of the User-Agent keeps these requests out of the numbers
+      #   on botanalytics.phpstan.org (website/infra/lib/access-logs-queries.ts).
+      #
       # --max-retries only covers connection errors; muffet doesn't retry a request
       # that timed out. So that a single slow response from an external host doesn't
       # fail the job, the crawl (~1 minute) runs again if the first one fails;
@@ -67,7 +70,7 @@ jobs:
               --max-retries=4 \
               --buffer-size=65536 \
               --accepted-status-codes=200..300,429 \
-              --header='User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36' \
+              --header='User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36 phpstan-link-check' \
               --exclude='^https://twitter\.com' \
               --exclude='^https://x\.com' \
               --exclude='^https://www\.startupjobs\.cz' \

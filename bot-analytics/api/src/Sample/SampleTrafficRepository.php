@@ -2,6 +2,7 @@
 
 namespace App\Sample;
 
+use App\Traffic\Audience;
 use App\Traffic\Period;
 use App\Traffic\TrafficCounts;
 use App\Traffic\TrafficFilter;
@@ -30,13 +31,17 @@ final readonly class SampleTrafficRepository implements TrafficRepository
             $count = $requests->count;
             $audience = $requests->audience()->value;
             $interval = intdiv($requests->hour->getTimestamp() - $period->start->getTimestamp(), $secondsInInterval);
+            if ($requests->bot !== null) {
+                $bots[$requests->bot->value] = ($bots[$requests->bot->value] ?? 0) + $count;
+            }
+            if ($requests->audience() === Audience::Own) {
+                continue;
+            }
             $series[$audience] ??= $none;
             $series[$audience][$interval] = ($series[$audience][$interval] ?? 0) + $count;
 
             if ($requests->bot === null) {
                 $referrers[$requests->referrer] = ($referrers[$requests->referrer] ?? 0) + $count;
-            } else {
-                $bots[$requests->bot->value] = ($bots[$requests->bot->value] ?? 0) + $count;
             }
             if ($requests->missing) {
                 $missingPages[$requests->page] = ($missingPages[$requests->page] ?? 0) + $count;

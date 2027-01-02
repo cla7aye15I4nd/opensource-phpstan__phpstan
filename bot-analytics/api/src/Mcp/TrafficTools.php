@@ -38,7 +38,7 @@ final readonly class TrafficTools
     /**
      * Returns what the dashboard at botanalytics.phpstan.org shows for a period: requests for pages by audience
      * in time, bots, pages, addresses answered with 404, referrers of people, countries and formats, all next to
-     * the compared period. Days are in UTC and the last hour is missing until it is over and counted.
+     * the compared period. Our own traffic is only at the end of the bots, not in any total. Days are in UTC and the last hour is missing until it is over and counted.
      *
      * @param string $from The first day, such as 2027-01-02
      * @param string $to The last day, which is included
@@ -77,7 +77,8 @@ final readonly class TrafficTools
      * When it takes too long, isFinished is false: get the rows later from query_result by the returned id.
      *
      * phpstan_org.page_requests has the number of requests (requests) for pages by hour (timestamp in UTC), audience,
-     * bot, page, not_found, referrer, country and format. It is kept forever and is updated at the 20th minute of each
+     * bot, page, not_found, referrer, country and format. Leave out the audience 'own', which is our link check and
+     * the crawler of our search. It is kept forever and is updated at the 20th minute of each
      * hour.
      *
      * phpstan_org.access_logs has one row for each request of the last 90 days, including assets and redirects:

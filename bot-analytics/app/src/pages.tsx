@@ -1,6 +1,6 @@
 import ko from '@tko/build.reference';
 import type {Analytics} from './Analytics.ts';
-import type {BotResponse, ReportResponse} from './apiTypes.ts';
+import type {Audience, BotResponse, ReportResponse} from './apiTypes.ts';
 import {audienceTexts} from './audiences.ts';
 import {Box, RowList} from './Box.tsx';
 import {Change} from './Change.tsx';
@@ -68,25 +68,35 @@ export function BotsPage(analytics: Analytics): JSX.Element {
 
 function BotGroups(analytics: Analytics, report: ReportResponse): JSX.Element[] {
 	const total = sumRequests(report.audiences);
+	const groups = report.audiences.filter(({audience}) => audience !== 'people').map(({audience, requests, previous}) => BotGroup(
+		analytics,
+		report,
+		audience,
+		<div>
+			<p class="mt-3 text-2xl font-semibold tabular-nums tracking-tight" title={formatNumber(requests)}>{formatCompactNumber(requests)}</p>
+			<p class="flex gap-2 text-xs"><span class="text-gray-500">{formatShare(requests, total)} of all requests</span>{Change(requests, previous)}</p>
+		</div>,
+	));
 
-	return report.audiences.filter(({audience}) => audience !== 'people').map(({audience, requests, previous}) => {
-		const {label, description, background} = audienceTexts[audience];
-		const bots = report.bots.filter((bot) => bot.audience === audience);
+	return report.bots.some(({audience}) => audience === 'own') ? [...groups, BotGroup(analytics, report, 'own', null)] : groups;
+}
 
-		return (
-			<section class="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-5 md:grid-cols-[16rem_1fr] md:gap-8">
-				<div>
-					<h2 class="flex items-center gap-2 font-semibold"><span class={`size-3 rounded-xs ${background}`} />{label}</h2>
-					<p class="mt-1 text-sm text-gray-600">{description}</p>
-					<p class="mt-3 text-2xl font-semibold tabular-nums tracking-tight" title={formatNumber(requests)}>{formatCompactNumber(requests)}</p>
-					<p class="flex gap-2 text-xs"><span class="text-gray-500">{formatShare(requests, total)} of all requests</span>{Change(requests, previous)}</p>
-				</div>
-				{bots.length === 0
-					? <p class="self-center text-sm text-gray-500">Nothing in this period.</p>
-					: RowList('Bot', bots.map((bot) => ({...botRow(analytics, bot), color: undefined, badge: bot.operator ?? undefined})))}
-			</section>
-		);
-	});
+function BotGroup(analytics: Analytics, report: ReportResponse, audience: Audience, totals: JSX.Element | null): JSX.Element {
+	const {label, description, background} = audienceTexts[audience];
+	const bots = report.bots.filter((bot) => bot.audience === audience);
+
+	return (
+		<section class="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-5 md:grid-cols-[16rem_1fr] md:gap-8">
+			<div>
+				<h2 class="flex items-center gap-2 font-semibold"><span class={`size-3 rounded-xs ${background}`} />{label}</h2>
+				<p class="mt-1 text-sm text-gray-600">{description}</p>
+				{totals}
+			</div>
+			{bots.length === 0
+				? <p class="self-center text-sm text-gray-500">Nothing in this period.</p>
+				: RowList('Bot', bots.map((bot) => ({...botRow(analytics, bot), color: undefined, badge: audience === 'own' ? undefined : bot.operator ?? undefined})))}
+		</section>
+	);
 }
 
 function Boxes(analytics: Analytics, boxes: [Tab, ...Tab[]][]): JSX.Element {
@@ -115,7 +125,7 @@ function botRow(analytics: Analytics, {bot, label, audience, requests, previous}
 	return {
 		label,
 		color: audienceTexts[audience].background,
-		link: analytics.router.link(() => analytics.go('bot', {bot})),
+		link: audience === 'own' ? undefined : analytics.router.link(() => analytics.go('bot', {bot})),
 		requests,
 		previous,
 	};

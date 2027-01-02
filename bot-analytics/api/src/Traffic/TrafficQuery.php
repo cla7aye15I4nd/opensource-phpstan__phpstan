@@ -4,6 +4,7 @@ namespace App\Traffic;
 
 /**
  * Counts the requests of a period by every Dimension, while reading the table once.
+ * Our own traffic is counted only among the bots.
  * website/infra creates the table and updates it every hour.
  *
  * UNNEST gets one array for each column. Trino also makes columns out of an array of rows,
@@ -52,7 +53,7 @@ final readonly class TrafficQuery
                         ],
                         ARRAY[date_diff('hour', TIMESTAMP '{start}', hour) / {hours}, 0, 0, 0, 0, 0]
                     ) AS dimensions (dimension, value, position)
-                    WHERE value IS NOT NULL AND {conditions}
+                    WHERE value IS NOT NULL AND (audience <> 'own' OR dimension = 'bots') AND {conditions}
                     GROUP BY dimension, value, position
                 ), ranked AS (
                     SELECT *, row_number() OVER (PARTITION BY dimension ORDER BY requests DESC, value) AS rank

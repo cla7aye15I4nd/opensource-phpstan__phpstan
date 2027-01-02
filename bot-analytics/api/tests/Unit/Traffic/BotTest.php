@@ -31,10 +31,14 @@ final class BotTest extends TestCase
             [Bot::MistralUser, Audience::AiAgents, 'Mistral AI', 'MistralAI-User'],
             [Bot::MetaFetcher, Audience::AiAgents, 'Meta', 'meta-externalfetcher'],
             [Bot::AmazonUser, Audience::AiAgents, 'Amazon', 'Amzn-User'],
+            [Bot::ExaUser, Audience::AiAgents, 'Exa', 'ExaUser'],
+            [Bot::DuckAssist, Audience::AiAgents, 'DuckDuckGo', 'DuckAssistBot'],
             [Bot::MarkdownBrowser, Audience::AiAgents, null, 'Coding agents posing as Chrome'],
             [Bot::OpenAiSearch, Audience::AiSearch, 'OpenAI', 'OAI-SearchBot'],
             [Bot::ClaudeSearch, Audience::AiSearch, 'Anthropic', 'Claude-SearchBot'],
             [Bot::Perplexity, Audience::AiSearch, 'Perplexity', 'PerplexityBot'],
+            [Bot::ExaSearch, Audience::AiSearch, 'Exa', 'ExaSearchBot'],
+            [Bot::MetaSearch, Audience::AiSearch, 'Meta', 'meta-webindexer'],
             [Bot::Gpt, Audience::AiTraining, 'OpenAI', 'GPTBot'],
             [Bot::Claude, Audience::AiTraining, 'Anthropic', 'ClaudeBot'],
             [Bot::CommonCrawl, Audience::AiTraining, 'Common Crawl', 'CCBot'],
@@ -49,6 +53,8 @@ final class BotTest extends TestCase
             [Bot::Semrush, Audience::OtherBots, 'Semrush', 'SemrushBot'],
             [Bot::Other, Audience::OtherBots, null, 'Other declared bots'],
             [Bot::Scripts, Audience::Scripts, null, 'curl, libraries and unknown clients'],
+            [Bot::LinkCheck, Audience::Own, null, 'Our link check'],
+            [Bot::Algolia, Audience::Own, 'Algolia', 'Crawler of our search'],
         ];
         foreach ($bots as $bot) {
             yield $bot[0]->value => $bot;

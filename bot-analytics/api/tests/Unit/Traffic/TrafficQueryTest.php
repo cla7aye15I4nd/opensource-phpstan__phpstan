@@ -41,7 +41,7 @@ final class TrafficQueryTest extends TestCase
                     ],
                     ARRAY[date_diff('hour', TIMESTAMP '2026-12-30 00:00:00', hour) / 24, 0, 0, 0, 0, 0]
                 ) AS dimensions (dimension, value, position)
-                WHERE value IS NOT NULL AND hour >= TIMESTAMP '2026-12-30 00:00:00' AND hour < TIMESTAMP '2027-01-02 11:00:00'
+                WHERE value IS NOT NULL AND (audience <> 'own' OR dimension = 'bots') AND hour >= TIMESTAMP '2026-12-30 00:00:00' AND hour < TIMESTAMP '2027-01-02 11:00:00'
                 GROUP BY dimension, value, position
             ), ranked AS (
                 SELECT *, row_number() OVER (PARTITION BY dimension ORDER BY requests DESC, value) AS rank

@@ -64,7 +64,7 @@ export class Box extends ko.Component {
 
 		return (
 			<div class="flex flex-1 flex-col">
-				{RowList(tab.heading, shown, Math.max(...rows.map((row) => row.requests)))}
+				{RowList(tab.heading, shown, Math.max(1, ...rows.filter((row) => row.link !== undefined).map((row) => row.requests)))}
 				{rows.length > COLLAPSED_ROWS
 					? (
 							<button type="button" class="mt-auto cursor-pointer pt-3 text-left text-sm font-medium text-indigo-600 hover:text-indigo-800" ko-click={() => this.isExpanded(!this.isExpanded())}>
@@ -93,22 +93,30 @@ export function RowList(heading: string, rows: Row[], max = Math.max(1, sumReque
 					<tr class="group">
 						<td class="py-0.5">
 							<div class="relative flex h-8 items-center">
-								<div class="absolute inset-y-0 left-0 rounded bg-gray-100 group-hover:bg-indigo-50" style={`width: ${row.requests / max * 100}%`} />
-								<a class="relative flex min-w-0 items-center gap-2 px-2 text-gray-800 hover:text-indigo-700 hover:underline" title={row.label} {...row.link}>
-									{row.color === undefined ? null : <span class={`size-2.5 shrink-0 rounded-xs ${row.color}`} />}
-									<span class="truncate">{row.label}</span>
-									{row.badge === undefined ? null : <span class="rounded bg-indigo-100 px-1 text-xs font-medium text-indigo-700">{row.badge}</span>}
-								</a>
+								{row.link === undefined
+									? <span class="flex min-w-0 items-center gap-2 px-2 text-gray-400" title={row.label}>{Label(row)}</span>
+									: [
+											<div class="absolute inset-y-0 left-0 rounded bg-gray-100 group-hover:bg-indigo-50" style={`width: ${row.requests / max * 100}%`} />,
+											<a class="relative flex min-w-0 items-center gap-2 px-2 text-gray-800 hover:text-indigo-700 hover:underline" title={row.label} {...row.link}>{Label(row)}</a>,
+										]}
 								{row.website === undefined ? null : WebsiteLink(row.website)}
 							</div>
 						</td>
-						<td class="text-right font-medium tabular-nums" title={formatNumber(row.requests)}>{formatCompactNumber(row.requests)}</td>
-						{row.previous === null ? null : <td class="text-right text-xs tabular-nums">{Change(row.requests, row.previous)}</td>}
+						<td class={`text-right tabular-nums ${row.link === undefined ? 'text-gray-400' : 'font-medium'}`} title={formatNumber(row.requests)}>{formatCompactNumber(row.requests)}</td>
+						{row.previous === null ? null : <td class="text-right text-xs tabular-nums">{row.link === undefined ? null : Change(row.requests, row.previous)}</td>}
 					</tr>
 				))}
 			</tbody>
 		</table>
 	);
+}
+
+function Label({color, label, badge}: Row): JSX.Element[] {
+	return [
+		...color === undefined ? [] : [<span class={`size-2.5 shrink-0 rounded-xs ${color}`} />],
+		<span class="truncate">{label}</span>,
+		...badge === undefined ? [] : [<span class="rounded bg-indigo-100 px-1 text-xs font-medium text-indigo-700">{badge}</span>],
+	];
 }
 
 function WebsiteLink(address: string): JSX.Element {

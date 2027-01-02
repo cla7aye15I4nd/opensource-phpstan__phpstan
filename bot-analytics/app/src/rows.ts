@@ -7,7 +7,8 @@ import type {RouteName} from './Analytics.ts';
 /** One line of a box. */
 export interface Row {
 	label: string;
-	link: ReturnType<Router<RouteName>['link']>;
+	/** Missing in our own traffic, which is gray and not compared with the other rows. */
+	link?: ReturnType<Router<RouteName>['link']>;
 	/** The page itself, in a new tab. */
 	website?: string;
 	/** Background class of the color in front of the label. */

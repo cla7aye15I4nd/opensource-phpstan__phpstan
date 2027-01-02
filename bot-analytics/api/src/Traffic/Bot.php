@@ -13,10 +13,14 @@ enum Bot: string
     case MistralUser = 'MistralAI-User';
     case MetaFetcher = 'meta-externalfetcher';
     case AmazonUser = 'Amzn-User';
+    case ExaUser = 'ExaUser';
+    case DuckAssist = 'DuckAssistBot';
 
     case OpenAiSearch = 'OAI-SearchBot';
     case ClaudeSearch = 'Claude-SearchBot';
     case Perplexity = 'PerplexityBot';
+    case ExaSearch = 'ExaSearchBot';
+    case MetaSearch = 'meta-webindexer';
 
     case Gpt = 'GPTBot';
     case Claude = 'ClaudeBot';
@@ -32,6 +36,9 @@ enum Bot: string
     case Ahrefs = 'AhrefsBot';
     case Semrush = 'SemrushBot';
 
+    case LinkCheck = 'phpstan-link-check';
+    case Algolia = 'Algolia Crawler';
+
     /** A browser does not ask for Markdown, but OpenCode and Cursor do so with the User-Agent of Chrome. */
     case MarkdownBrowser = 'markdown-browser';
     case Other = 'other-bots';
@@ -43,6 +50,8 @@ enum Bot: string
             self::MarkdownBrowser => 'Coding agents posing as Chrome',
             self::Other => 'Other declared bots',
             self::Scripts => 'curl, libraries and unknown clients',
+            self::LinkCheck => 'Our link check',
+            self::Algolia => 'Crawler of our search',
             default => $this->value,
         };
     }
@@ -55,8 +64,10 @@ enum Bot: string
             self::PerplexityUser, self::Perplexity => 'Perplexity',
             self::GoogleAgent, self::GoogleUrlContext, self::Google => 'Google',
             self::MistralUser => 'Mistral AI',
-            self::MetaFetcher, self::Meta => 'Meta',
+            self::MetaFetcher, self::MetaSearch, self::Meta => 'Meta',
             self::AmazonUser, self::Amazon => 'Amazon',
+            self::ExaUser, self::ExaSearch => 'Exa',
+            self::DuckAssist => 'DuckDuckGo',
             self::CommonCrawl => 'Common Crawl',
             self::Bytespider => 'ByteDance',
             self::Bing => 'Microsoft',
@@ -64,7 +75,8 @@ enum Bot: string
             self::Yandex => 'Yandex',
             self::Ahrefs => 'Ahrefs',
             self::Semrush => 'Semrush',
-            self::MarkdownBrowser, self::Other, self::Scripts => null,
+            self::Algolia => 'Algolia',
+            self::MarkdownBrowser, self::Other, self::Scripts, self::LinkCheck => null,
         };
     }
 
@@ -72,11 +84,12 @@ enum Bot: string
     {
         return match ($this) {
             self::ChatGptUser, self::ClaudeUser, self::PerplexityUser, self::GoogleAgent, self::GoogleUrlContext,
-            self::MistralUser, self::MetaFetcher, self::AmazonUser, self::MarkdownBrowser => Audience::AiAgents,
-            self::OpenAiSearch, self::ClaudeSearch, self::Perplexity => Audience::AiSearch,
+            self::MistralUser, self::MetaFetcher, self::AmazonUser, self::ExaUser, self::DuckAssist, self::MarkdownBrowser => Audience::AiAgents,
+            self::OpenAiSearch, self::ClaudeSearch, self::Perplexity, self::ExaSearch, self::MetaSearch => Audience::AiSearch,
             self::Gpt, self::Claude, self::CommonCrawl, self::Meta, self::Amazon, self::Bytespider => Audience::AiTraining,
             self::Google, self::Bing, self::Apple, self::Yandex, self::Ahrefs, self::Semrush, self::Other => Audience::OtherBots,
             self::Scripts => Audience::Scripts,
+            self::LinkCheck, self::Algolia => Audience::Own,
         };
     }
 }

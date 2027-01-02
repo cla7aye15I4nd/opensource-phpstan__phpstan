@@ -23,7 +23,7 @@ final class ReportTest extends ApiTestCase
         $this->signIn();
     }
 
-    /** The boxes of the dashboard count the same requests in different ways. */
+    /** The boxes of the dashboard count the same requests in different ways. Our own traffic is in none of them. */
     public function testAllPartsOfTheReportAddUp(): void
     {
         $report = $this->report(new ReportQuery(
@@ -32,6 +32,7 @@ final class ReportTest extends ApiTestCase
             Comparison::None,
             page: '/config-reference',
         ));
+        $own = array_values(array_filter($report->bots, static fn (BotResponse $bot) => $bot->audience === Audience::Own));
         $people = self::sum($report->audiences, Audience::People);
         $total = self::sum($report->audiences);
 
@@ -40,7 +41,8 @@ final class ReportTest extends ApiTestCase
         self::assertSame($total, self::sum($report->countries));
         self::assertSame($people, self::sum($report->referrers));
         self::assertSame($total, self::sum($report->formats));
-        self::assertSame($total - $people, self::sum($report->bots));
+        self::assertGreaterThan(0, self::sum($own));
+        self::assertSame($total - $people, self::sum($report->bots) - self::sum($own));
         self::assertEquals([new CountResponse('/config-reference', $total, null)], $report->pages);
     }
 

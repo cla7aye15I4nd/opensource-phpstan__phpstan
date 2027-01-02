@@ -8,8 +8,8 @@ use App\Traffic\Interval;
 final readonly class ReportResponse
 {
     /**
-     * @param list<AudienceResponse> $audiences all of them, also those without requests
-     * @param list<BotResponse> $bots
+     * @param list<AudienceResponse> $audiences also those without requests, but not our own traffic
+     * @param list<BotResponse> $bots our own are the last ones, and only here
      * @param list<CountResponse> $pages
      * @param list<CountResponse> $missingPages
      * @param list<CountResponse> $referrers

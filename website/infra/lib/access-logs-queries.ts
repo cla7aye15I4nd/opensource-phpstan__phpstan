@@ -1,5 +1,7 @@
 /** What the User-Agent of each bot contains. bot-analytics/api/src/Traffic/Bot.php has the same names. */
 const bots = {
+	// our own traffic, which the dashboard leaves out of every total
+	own: ['phpstan-link-check', 'Algolia Crawler'],
 	// fetch a page because their user has just asked about something
 	ai_agents: [
 		'ChatGPT-User',
@@ -10,9 +12,11 @@ const bots = {
 		'MistralAI-User',
 		'meta-externalfetcher',
 		'Amzn-User',
+		'ExaUser',
+		'DuckAssistBot',
 	],
 	// index pages for the answers of AI assistants
-	ai_search: ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'],
+	ai_search: ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'ExaSearchBot', 'meta-webindexer'],
 	// collect pages to train models on
 	ai_training: ['GPTBot', 'ClaudeBot', 'CCBot', 'meta-externalagent', 'Amazonbot', 'Bytespider'],
 	other_bots: ['Googlebot', 'bingbot', 'Applebot', 'YandexBot', 'AhrefsBot', 'SemrushBot'],
@@ -44,7 +48,13 @@ function pageRequests(days: number): string {
 		cs_method,
 		cs_uri_stem,
 		cs_uri_query,
-		coalesce(try(url_decode(cs_user_agent)), cs_user_agent) AS user_agent,
+		-- The link check had the User-Agent of a browser until it got its own name.
+		-- Delete this condition when the logs of these days are gone, in April 2027.
+		IF(
+			"date" <= DATE '2027-01-03' AND asn = '8075' AND cs_user_agent LIKE '%Windows%Chrome/133.0.0.0%',
+			'phpstan-link-check',
+			coalesce(try(url_decode(cs_user_agent)), cs_user_agent)
+		) AS user_agent,
 		url_extract_host(try(url_decode(cs_referer))) AS referrer,
 		try(json_parse(url_decode(viewer_request_log_data))) AS headers
 	FROM phpstan_org.access_logs
@@ -81,14 +91,16 @@ function pageRequests(days: number): string {
 /**
  * Counts the requests of yesterday and today again and saves them in phpstan_org.page_requests,
  * which the dashboard in bot-analytics/ reads. Logs may come hours late, so a count that is already
- * there is replaced. Older days stay as they are, also after their logs are deleted.
+ * there is replaced, and deleted when the requests now belong elsewhere, such as to a bot that has
+ * got its name. Older days stay as they are, also after their logs are deleted.
  *
  * A file may hold requests from the end of the previous day. Without the condition on "date",
  * the few from the day before yesterday would replace the whole count of their hour.
  */
 export const updatePageRequests = `MERGE INTO phpstan_org.page_requests AS saved
 USING (
-	${pageRequests(1)}	SELECT
+	${pageRequests(1)}, counted AS (
+	SELECT
 		date_add('hour', CAST(substr("time", 1, 2) AS integer), CAST("date" AS timestamp(6))) AS hour,
 		audience,
 		CASE audience
@@ -106,6 +118,17 @@ USING (
 	FROM page_requests
 	WHERE "date" >= current_date - INTERVAL '1' DAY
 	GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
+)
+	SELECT hour, audience, bot, page, not_found, referrer, country, format, sum(requests) AS requests
+	FROM (
+		SELECT * FROM counted
+		UNION ALL
+		-- zero remains for what is not counted any more, but only in hours that still have logs
+		SELECT hour, audience, bot, page, not_found, referrer, country, format, 0
+		FROM phpstan_org.page_requests
+		WHERE hour >= CAST(current_date - INTERVAL '1' DAY AS timestamp(6)) AND hour IN (SELECT hour FROM counted)
+	)
+	GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
 ) AS counted
 ON saved.hour = counted.hour
 	AND saved.audience = counted.audience
@@ -115,6 +138,7 @@ ON saved.hour = counted.hour
 	AND saved.referrer = counted.referrer
 	AND saved.country = counted.country
 	AND saved.format = counted.format
+WHEN MATCHED AND counted.requests = 0 THEN DELETE
 WHEN MATCHED AND saved.requests <> counted.requests THEN UPDATE SET requests = counted.requests
 WHEN NOT MATCHED THEN INSERT (hour, audience, bot, page, not_found, referrer, country, format, requests)
 	VALUES (counted.hour, counted.audience, counted.bot, counted.page, counted.not_found, counted.referrer, counted.country, counted.format, counted.requests)`;
@@ -156,7 +180,7 @@ ORDER BY audience, requests DESC`,
 	},
 	{
 		name: 'Audiences by day',
-		description: 'People, AI agents, AI search, AI training, other bots and unknown scripts in the last 30 days.',
+		description: 'People, AI agents, AI search, AI training, other bots and unknown scripts in the last 30 days, without our own traffic.',
 		sql: `${pageRequests(30)}SELECT
 	"date",
 	count(*) AS requests,
@@ -168,6 +192,7 @@ ORDER BY audience, requests DESC`,
 	count_if(audience = 'scripts') AS scripts,
 	round(100e0 * count_if(audience IN ('ai_agents', 'ai_search', 'ai_training')) / count(*), 1) AS ai_percent
 FROM page_requests
+WHERE audience <> 'own'
 GROUP BY "date"
 ORDER BY "date" DESC`,
 	},
