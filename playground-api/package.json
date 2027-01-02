@@ -6,8 +6,8 @@
 	"scripts": {
 		"deploy": "serverless deploy",
 		"offline": "serverless offline start",
-		"check": "tsc -p tsconfig.json --noEmit && eslint handler.ts",
-		"check-fix": "eslint --fix handler.ts"
+		"check": "tsc -p tsconfig.json --noEmit && eslint handler.ts markdown.ts",
+		"check-fix": "eslint --fix handler.ts markdown.ts"
 	},
 	"author": "",
 	"license": "MIT",

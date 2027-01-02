@@ -52,3 +52,16 @@ functions:
         method: get
         path: /legacyResult
         cors: true
+
+  # The Markdown version of phpstan.org/r/<id>. CloudFront of the website calls it,
+  # also with HEAD, whose error it would otherwise serve to everybody.
+  retrieveMarkdown:
+    handler: handler.retrieveMarkdown
+    role: arn:aws:iam::928192134594:role/lambda-phpstan-playground
+    events:
+    - http:
+        method: get
+        path: /r/{id}
+    - http:
+        method: head
+        path: /r/{id}

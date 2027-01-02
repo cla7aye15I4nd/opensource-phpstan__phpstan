@@ -4,6 +4,7 @@ import {InvokeCommand, InvokeCommandOutput, LambdaClient} from '@aws-sdk/client-
 import {GetObjectCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
 import { z } from 'zod';
 import { createHash, randomUUID } from 'crypto';
+import { legacySnippetToMarkdown, snippetToMarkdown } from './markdown';
 
 Honeybadger.configure({
 	apiKey: process.env.HONEYBADGER_API_KEY,
@@ -50,10 +51,12 @@ function validateOptions(input: unknown): PlaygroundOptions | undefined {
 interface HttpRequest {
 	body: string;
 	queryStringParameters: any;
+	pathParameters?: any;
 }
 
 interface HttpResponse {
 	statusCode: number;
+	headers?: Record<string, string>;
 	body?: string;
 }
 
@@ -760,13 +763,51 @@ async function retrieveLegacyResult(request: HttpRequest): Promise<HttpResponse>
 	}
 }
 
+// Shows what was saved and never runs the analysis, so that crawlers cost nothing.
+async function retrieveMarkdown(request: HttpRequest): Promise<HttpResponse> {
+	const id = String(request.pathParameters?.id);
+	try {
+		let markdown: string;
+		if (/^[0-9a-f]{32}$/.test(id)) {
+			const path = 'data/results/' + id.substring(0, 2) + '/' + id;
+			const [input, output] = await Promise.all([readObject(path + '/input.json'), readObject(path + '/output.json')]);
+			const {phpCode, level} = JSON.parse(input);
+			markdown = legacySnippetToMarkdown({id, code: phpCode, level, output: JSON.parse(output).output});
+		} else if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+			const json = JSON.parse(await readObject('api/results/' + id + '.json'));
+			const {options, ...config} = readStoredConfig(json);
+			markdown = snippetToMarkdown({
+				id,
+				code: json.code,
+				level: json.level,
+				config: {...config, ...options},
+				results: createTabs(json.versionedErrors ?? [{phpVersion: 70400, errors: json.errors ?? []}]),
+			});
+		} else {
+			return {statusCode: 404};
+		}
+		return {
+			statusCode: 200,
+			headers: {'Content-Type': 'text/markdown; charset=utf-8'},
+			body: markdown,
+		};
+	} catch (e) {
+		if (isMissingObjectError(e)) {
+			return {statusCode: 404};
+		}
+		console.error(e);
+		await reportError(e);
+		return {statusCode: 500};
+	}
+}
+
 function withCors<T extends HttpRequest>(handler: (request: T) => Promise<HttpResponse>): (event: T) => Promise<HttpResponse & {headers: Record<string, string>}> {
 	return async (event) => {
 		const result = await handler(event);
 		return {
 			...result,
 			headers: {
-				...((result as HttpResponse & {headers?: Record<string, string>}).headers ?? {}),
+				...result.headers,
 				'Access-Control-Allow-Origin': '*',
 			},
 		};
@@ -778,4 +819,5 @@ module.exports = {
 	retrieveResult: withCors(retrieveResult),
 	retrieveSample: withCors(retrieveSample),
 	retrieveLegacyResult: withCors(retrieveLegacyResult),
+	retrieveMarkdown: withCors(retrieveMarkdown),
 };
