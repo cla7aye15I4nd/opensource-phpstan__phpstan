@@ -2,36 +2,41 @@
 
 > PHPStan finds bugs in your code without writing tests. It's a static analysis tool for PHP.
 
+Every page of this website is also in Markdown. Add `.md` to its address, or send `text/markdown` in the `Accept` header.
+
+- Each error PHPStan reports has an identifier, such as `argument.type`. Read why it is reported and how to fix it at `https://phpstan.org/error-identifiers/<identifier>.md`.
+- Code shared from the playground at `https://phpstan.org/r/<id>` is at `https://phpstan.org/r/<id>.md`, with the errors PHPStan found in it.
+
 ## Documentation
 
-- [Getting Started](https://phpstan.org/user-guide/getting-started): What PHPStan does, how to install it, and the first run
-- [Command Line Usage](https://phpstan.org/user-guide/command-line-usage): CLI options and usage
-- [Rule Levels](https://phpstan.org/user-guide/rule-levels): Understanding PHPStan's rule levels (0-10)
-- [Fixing Errors Automatically](https://phpstan.org/user-guide/fixing-errors-automatically): Removing unused ignores and applying fixes with --fix
-- [The Baseline](https://phpstan.org/user-guide/baseline): Managing existing errors with a baseline
-- [Discovering Symbols](https://phpstan.org/user-guide/discovering-symbols): Autoloading and symbol discovery
-- [Output Format](https://phpstan.org/user-guide/output-format): Error output formats and formatters
-- [Ignoring Errors](https://phpstan.org/user-guide/ignoring-errors): How to ignore specific errors
-- [Error Identifiers](https://phpstan.org/error-identifiers): Complete list of all error identifiers
-- [Stub Files](https://phpstan.org/user-guide/stub-files): Using stub files for type information
-- [Troubleshooting Types](https://phpstan.org/user-guide/troubleshooting-types): Debugging type inference issues
-- [Result Cache](https://phpstan.org/user-guide/result-cache): How PHPStan's caching works
-- [Extension Library](https://phpstan.org/user-guide/extension-library): Available extensions
-- [Config Reference](https://phpstan.org/config-reference): Full configuration reference
+- [Getting Started](https://phpstan.org/user-guide/getting-started.md): What PHPStan does, how to install it, and the first run
+- [Command Line Usage](https://phpstan.org/user-guide/command-line-usage.md): CLI options and usage
+- [Rule Levels](https://phpstan.org/user-guide/rule-levels.md): Understanding PHPStan's rule levels (0-10)
+- [Fixing Errors Automatically](https://phpstan.org/user-guide/fixing-errors-automatically.md): Removing unused ignores and applying fixes with --fix
+- [The Baseline](https://phpstan.org/user-guide/baseline.md): Managing existing errors with a baseline
+- [Discovering Symbols](https://phpstan.org/user-guide/discovering-symbols.md): Autoloading and symbol discovery
+- [Output Format](https://phpstan.org/user-guide/output-format.md): Error output formats and formatters
+- [Ignoring Errors](https://phpstan.org/user-guide/ignoring-errors.md): How to ignore specific errors
+- [Error Identifiers](https://phpstan.org/error-identifiers.md): Complete list of all error identifiers
+- [Stub Files](https://phpstan.org/user-guide/stub-files.md): Using stub files for type information
+- [Troubleshooting Types](https://phpstan.org/user-guide/troubleshooting-types.md): Debugging type inference issues
+- [Result Cache](https://phpstan.org/user-guide/result-cache.md): How PHPStan's caching works
+- [Extension Library](https://phpstan.org/user-guide/extension-library.md): Available extensions
+- [Config Reference](https://phpstan.org/config-reference.md): Full configuration reference
 
 ## Writing PHP Code
 
-- [Overview](https://phpstan.org/writing-php-code/overview): Signpost to all the pages about PHPDocs, types, and type inference
-- [PHPDocs Basics](https://phpstan.org/writing-php-code/phpdocs-basics): Writing PHPDocs for PHPStan, inheritance, and an index of all supported tags
-- [Describing Functions](https://phpstan.org/writing-php-code/describing-functions): Tags for exceptions, callables, by-reference parameters, and side effects
-- [Describing Classes](https://phpstan.org/writing-php-code/describing-classes): Tags for magic members, mixins, readonly, final, sealed, deprecated, and internal code
-- [PHPDoc Types](https://phpstan.org/writing-php-code/phpdoc-types): Detailed type syntax reference
-- [Generics](https://phpstan.org/writing-php-code/generics): Type variables, bounds, variance, and generic parent classes
-- [Conditional Types](https://phpstan.org/writing-php-code/conditional-types): Types that depend on a parameter, a type variable, or the current object
-- [Type Aliases](https://phpstan.org/writing-php-code/type-aliases): Naming types and reusing them
-- [Narrowing Types](https://phpstan.org/writing-php-code/narrowing-types): Type narrowing and custom type-checking functions
-- [Solving Undefined Variables](https://phpstan.org/writing-php-code/solving-undefined-variables): Fixing undefined variable errors
+- [Overview](https://phpstan.org/writing-php-code/overview.md): Signpost to all the pages about PHPDocs, types, and type inference
+- [PHPDocs Basics](https://phpstan.org/writing-php-code/phpdocs-basics.md): Writing PHPDocs for PHPStan, inheritance, and an index of all supported tags
+- [Describing Functions](https://phpstan.org/writing-php-code/describing-functions.md): Tags for exceptions, callables, by-reference parameters, and side effects
+- [Describing Classes](https://phpstan.org/writing-php-code/describing-classes.md): Tags for magic members, mixins, readonly, final, sealed, deprecated, and internal code
+- [PHPDoc Types](https://phpstan.org/writing-php-code/phpdoc-types.md): Detailed type syntax reference
+- [Generics](https://phpstan.org/writing-php-code/generics.md): Type variables, bounds, variance, and generic parent classes
+- [Conditional Types](https://phpstan.org/writing-php-code/conditional-types.md): Types that depend on a parameter, a type variable, or the current object
+- [Type Aliases](https://phpstan.org/writing-php-code/type-aliases.md): Naming types and reusing them
+- [Narrowing Types](https://phpstan.org/writing-php-code/narrowing-types.md): Type narrowing and custom type-checking functions
+- [Solving Undefined Variables](https://phpstan.org/writing-php-code/solving-undefined-variables.md): Fixing undefined variable errors
 
 ## Developing Extensions
 
-- [Extension Types](https://phpstan.org/developing-extensions/extension-types): How to extend PHPStan
+- [Extension Types](https://phpstan.org/developing-extensions/extension-types.md): How to extend PHPStan

@@ -51,12 +51,24 @@ order matters:
 
 1. `host === 'www.phpstan.org'` → 301 to `https://phpstan.org${uri}${qs}` (host check first so .html strip never fires for www).
 2. `uri.endsWith('.html')` → 301 to `uri` without `.html` (clean-URL canonical form).
-3. `uri.startsWith('/r/')` → rewrite to `/try.html` (playground short links — all `/r/*` resolve to the same page).
-4. `uri.startsWith('/error-identifiers/')` and not `.js`/`.css` → append `.html`.
-5. Last path segment has no `.` and is non-empty → append `.html`.
+3. `uri.startsWith('/r/')` → rewrite to `/try.html` (playground short links — all `/r/*` resolve to the same page), or to the playground API for Markdown.
+4. `uri.startsWith('/error-identifiers/')` and not `.js`/`.css` → append `.html` or `.md`.
+5. Last path segment has no `.` and is non-empty → append `.html` or `.md`.
 6. Trailing slash on a non-root URI (`uri.length > 1`) → 301 to the slash-less canonical form (`/blog/foo/` → `/blog/foo`, which then gets `.html` appended on the follow-up request). The root `/` is left alone — CloudFront's `defaultRootObject: 'index.html'` handles it *after* the function runs, and redirecting `/` would loop.
 
 Querystring is preserved on the 301 redirects via the `formatQuerystring` helper, which handles both single-value and multi-value params.
+
+### Markdown for AI agents
+
+A page is served in Markdown when `text/markdown` is anywhere in the `Accept` header, even if the
+client prefers HTML, and at the address of the page with `.md` at the end. The name of the client
+does not matter. The files are built by the website (`../src/_tsx/markdownPages.ts`).
+
+- The choice is made by the rewritten path, which is the cache key. The cache policy therefore needs no `Accept`, whose many values would make the cache useless.
+- `/r/*` in Markdown comes from `https://api.phpstan.org/r/<id>` (`../../playground-api/markdown.ts`). The function changes the origin with `cf.updateRequestOrigin()`, because a cache behavior cannot depend on a header.
+- A missing page is the same `/404.html` for everybody.
+- `Vary: Accept, Accept-Encoding` is in the Response Headers Policy, for caches outside of CloudFront.
+- CloudFront does not compress `text/markdown`.
 
 ## Access logs
 
@@ -66,6 +78,7 @@ as W3C files with tab-separated fields. They show visits by AI agents and crawle
 which Fathom Analytics can't see because they don't run its JavaScript. The bucket
 deletes them after 90 days because they contain IP addresses.
 
+- A `.md` address counts as the same page as the one without it, in the format `markdown`.
 - The fields are listed in `accessLogFields` in `lib/website-stack.ts`. A new field is only in logs written after the change.
 - `viewer-request-log-data` is URL-encoded JSON written by the edge function, or `-`. An `Accept` with `text/markdown` gives away agents that send a browser's User-Agent.
 - A distribution can have only one delivery source, so don't turn on logging (v2) in the console as well.

@@ -86,6 +86,14 @@ describe('WebsiteStack', () => {
 		});
 	});
 
+	it('tells caches that the response depends on the Accept header', () => {
+		template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
+			ResponseHeadersPolicyConfig: Match.objectLike({
+				CustomHeadersConfig: { Items: [{ Header: 'Vary', Value: 'Accept, Accept-Encoding', Override: true }] },
+			}),
+		});
+	});
+
 	it('serves all three aliases (apex + www + staging) from one distribution', () => {
 		template.hasResourceProperties('AWS::CloudFront::Distribution', {
 			DistributionConfig: Match.objectLike({

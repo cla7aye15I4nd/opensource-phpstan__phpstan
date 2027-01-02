@@ -5,7 +5,8 @@
 //   2. Lambda@Edge `web-phpstan-prg-rewrite-url` — appends `.html` to clean URLs
 //   3. The www.phpstan.org redirect distribution
 //
-// It also adds request headers that access logs have no field for to the log record.
+// It also serves pages in Markdown to AI agents and adds request headers that access
+// logs have no field for to the log record.
 //
 // CloudFront runs this file directly and looks for a top-level `function handler`.
 // The `cloudfront` module exists only in the CF runtime, so the unit tests evaluate
@@ -94,19 +95,45 @@ function handler(event) {
 		};
 	}
 
+	// Pages are in Markdown for everybody who mentions it in the Accept header, even
+	// when they prefer HTML, and at the address of each page with `.md` at the end.
+	// The rewritten path is the cache key, so the two versions are never mixed up.
+	var extension = '.html';
+	if (uri.endsWith('.md')) {
+		uri = uri.substring(0, uri.length - 3);
+		extension = '.md';
+	} else if (headers.accept && headers.accept.value.includes('text/markdown')) {
+		extension = '.md';
+	}
+
 	if (uri.startsWith('/r/')) {
-		request.uri = '/try.html';
+		if (extension === '.md') {
+			// made by playground-api/markdown.ts; whatever is not set here stays as it is for the bucket
+			cf.updateRequestOrigin({
+				domainName: 'api.phpstan.org',
+				originAccessControlConfig: { enabled: false },
+				customOriginConfig: { port: 443, protocol: 'https', sslProtocols: ['TLSv1.2'] },
+			});
+			request.uri = uri;
+		} else {
+			request.uri = '/try.html';
+		}
+		return request;
+	}
+
+	if (uri === '/' && extension === '.md') {
+		request.uri = '/index.md';
 		return request;
 	}
 
 	if (uri.startsWith('/error-identifiers/') && !uri.endsWith('.js') && !uri.endsWith('.css')) {
-		request.uri = uri + '.html';
+		request.uri = uri + extension;
 		return request;
 	}
 
 	var lastSegment = uri.substring(uri.lastIndexOf('/') + 1);
 	if (lastSegment.length > 0 && lastSegment.indexOf('.') === -1) {
-		request.uri = uri + '.html';
+		request.uri = uri + extension;
 		return request;
 	}
 

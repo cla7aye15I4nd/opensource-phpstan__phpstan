@@ -96,7 +96,7 @@ export class WebsiteStack extends cdk.Stack {
 
 		const edgeFunction = new cloudfront.Function(this, 'EdgeFunction', {
 			functionName: 'phpstan-org-edge',
-			comment: 'Viewer-request: www->apex 301, .html strip 301, clean-URL rewrite. Replaces Lambda@Edge.',
+			comment: 'Viewer-request: www->apex 301, .html strip 301, clean-URL rewrite, Markdown for AI agents.',
 			runtime: cloudfront.FunctionRuntime.JS_2_0,
 			code: cloudfront.FunctionCode.fromFile({
 				filePath: path.join(__dirname, '..', 'functions', 'phpstan-org-edge.js'),
@@ -122,6 +122,11 @@ export class WebsiteStack extends cdk.Stack {
 					referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
 					override: true,
 				},
+			},
+			// The edge function chooses between HTML and Markdown by the Accept header,
+			// and CloudFront compresses by the other one.
+			customHeadersBehavior: {
+				customHeaders: [{ header: 'Vary', value: 'Accept, Accept-Encoding', override: true }],
 			},
 		});
 

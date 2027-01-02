@@ -62,14 +62,17 @@ function classifiedRequests(condition: string): string {
 ), requests AS (
 	SELECT
 		*,
-		regexp_replace(coalesce(json_extract_scalar(headers, '$.uri'), cs_uri_stem), '^/r/.*$', '/r/*') AS page,
+		-- /blog.md is /blog in Markdown
+		regexp_replace(regexp_replace(coalesce(json_extract_scalar(headers, '$.uri'), cs_uri_stem), '^/r/.*$', '/r/*'), '\\.md$') AS page,
 		coalesce(json_extract_scalar(headers, '$.accept'), '') LIKE '%text/markdown%' AS wants_markdown,
+		coalesce(json_extract_scalar(headers, '$.uri'), cs_uri_stem) LIKE '%.md' AS has_markdown_address,
 		json_extract_scalar(headers, '$["sec-fetch-mode"]') IS NOT NULL AS has_browser_headers
 	FROM decoded
 	WHERE cs_method = 'GET' AND sc_status >= 200 AND (sc_status < 300 OR sc_status = 304 OR sc_status >= 400)
 ), classified AS (
 	SELECT
 		*,
+		wants_markdown OR has_markdown_address AS is_markdown,
 		-- and not an asset, a feed or robots.txt
 		NOT regexp_like(page, '(?i)^/robots\\.txt$|\\.(avif|css|gif|ico|jpe?g|js|json|map|mp4|pdf|png|svg|wasm|webmanifest|webp|woff2?|xml)$') AS is_page,
 		CASE
@@ -147,7 +150,7 @@ export const visitsView = `${classifiedRequests('true')}, timed AS (
 		count_if(is_page) AS requests,
 		count(DISTINCT page) FILTER (WHERE is_page) AS pages,
 		count_if(is_page AND sc_status = 404) AS not_found,
-		count_if(is_page AND wants_markdown) AS markdown,
+		count_if(is_page AND is_markdown) AS markdown,
 		count_if(regexp_like(page, '(?i)\\.(avif|css|gif|ico|jpe?g|js|png|svg|webp|woff2?)$')) AS assets,
 		count_if(page = '/robots.txt') > 0 AS read_robots_txt,
 		count_if(regexp_like(page, '(?i)sitemap.*\\.xml$')) > 0 AS read_sitemap,
@@ -185,7 +188,7 @@ USING (
 		-- a host without a dot is made up or local
 		IF(referrer LIKE '%.%', referrer, '') AS referrer,
 		coalesce(c_country, '') AS country,
-		IF(wants_markdown, 'markdown', 'html') AS format,
+		IF(is_markdown, 'markdown', 'html') AS format,
 		count(*) AS requests
 	FROM page_requests
 	WHERE "date" >= current_date - INTERVAL '1' DAY
@@ -277,7 +280,7 @@ ORDER BY "date" DESC`,
 	bot,
 	count(*) AS requests,
 	count(DISTINCT c_ip) AS ip_addresses,
-	count_if(wants_markdown) AS asked_for_markdown,
+	count_if(is_markdown) AS asked_for_markdown,
 	count_if(sc_status = 404) AS not_found
 FROM page_requests
 WHERE audience IN ('ai_agents', 'ai_search', 'ai_training')

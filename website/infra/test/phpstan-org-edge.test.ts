@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The `cloudfront` module exists only in the CloudFront Functions runtime, so the
 // source is evaluated with a fake one in place of the import.
-const cf = { logCustomData: vi.fn() };
+const cf = { logCustomData: vi.fn(), updateRequestOrigin: vi.fn() };
 const source = readFileSync(path.join(__dirname, '..', 'functions', 'phpstan-org-edge.js'), 'utf8');
 const handler = new Function('cf', `${source.replace("import cf from 'cloudfront';", '')}\nreturn handler;`)(cf);
 
@@ -175,6 +175,66 @@ describe('phpstan-org-edge handler', () => {
 		});
 	});
 
+	describe('Markdown', () => {
+		beforeEach(() => {
+			cf.updateRequestOrigin.mockReset();
+		});
+
+		function request(uri: string, accept?: string): { uri: string; statusCode?: number } {
+			const event = makeEvent(uri);
+			if (accept !== undefined) {
+				event.request.headers.accept = { value: accept };
+			}
+			return handler(event);
+		}
+
+		it.each([
+			['/', '/index.md'],
+			['/blog', '/blog.md'],
+			['/user-guide/getting-started', '/user-guide/getting-started.md'],
+			['/error-identifiers/argument.type', '/error-identifiers/argument.type.md'],
+		])('serves %s as %s to who asks for Markdown, whatever they prefer', (uri, file) => {
+			expect(request(uri, 'text/markdown, text/html, */*').uri).toBe(file);
+			expect(request(uri, 'text/html,application/xhtml+xml;q=0.9,text/markdown;q=0.7,*/*;q=0.5').uri).toBe(file);
+			expect(request(uri, 'text/html,*/*;q=0.8').uri).not.toContain('.md');
+		});
+
+		it.each([
+			['/.md', '/index.md'],
+			['/index.md', '/index.md'],
+			['/blog.md', '/blog.md'],
+			['/error-identifiers.md', '/error-identifiers.md'],
+			['/error-identifiers/argument.type.md', '/error-identifiers/argument.type.md'],
+		])('serves %s to everybody', (uri, file) => {
+			expect(request(uri, 'text/html').uri).toBe(file);
+		});
+
+		it.each(['/llms.txt', '/assets/app.js', '/error-identifiers/app.js', '/rss.xml'])('leaves %s as it is', (uri) => {
+			expect(request(uri, 'text/markdown').uri).toBe(uri);
+		});
+
+		it('still redirects to the address of the page', () => {
+			expect(request('/blog/', 'text/markdown').statusCode).toBe(301);
+			expect(request('/blog.html', 'text/markdown').statusCode).toBe(301);
+		});
+
+		it('takes saved code from the playground API', () => {
+			expect(request('/r/abc', 'text/markdown').uri).toBe('/r/abc');
+			expect(request('/r/abc.md').uri).toBe('/r/abc');
+			expect(cf.updateRequestOrigin).toHaveBeenCalledTimes(2);
+			expect(cf.updateRequestOrigin).toHaveBeenCalledWith(expect.objectContaining({
+				domainName: 'api.phpstan.org',
+				originAccessControlConfig: { enabled: false },
+			}));
+		});
+
+		it('takes everything else from the bucket', () => {
+			request('/r/abc', 'text/html');
+			request('/blog', 'text/markdown');
+			expect(cf.updateRequestOrigin).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('access log data', () => {
 		beforeEach(() => {
 			cf.logCustomData.mockReset();
@@ -191,7 +251,7 @@ describe('phpstan-org-edge handler', () => {
 			event.request.headers['sec-fetch-mode'] = { value: 'navigate' };
 			event.request.headers['signature-agent'] = { value: '"https://chatgpt.com"' };
 			event.request.headers.cookie = { value: 'secret' };
-			expect(handler(event).uri).toBe('/try.html');
+			expect(handler(event).uri).toBe('/r/abc');
 			expect(loggedData()).toEqual({
 				accept: 'text/markdown, text/html, */*',
 				'sec-fetch-mode': 'navigate',
