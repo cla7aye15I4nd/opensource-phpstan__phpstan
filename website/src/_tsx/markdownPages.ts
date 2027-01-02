@@ -9,6 +9,7 @@ import { defaultHandlers } from 'mdast-util-to-markdown';
 import rehypeParse from 'rehype-parse';
 import rehypeRemark, { type Options } from 'rehype-remark';
 import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
 import remarkStringify, { type Options as StringifyOptions } from 'remark-stringify';
 import { unified } from 'unified';
 import type { Plugin } from 'vite';
@@ -41,7 +42,7 @@ function hasClass(element: Element, name: string): boolean {
 
 /** What is around the text or only for the eyes. Templates mark the rest with data-markdown="ignore". */
 function isLeftOut(node: ElementContent): boolean {
-	return node.type === 'element' && (
+	return node.type === 'comment' || node.type === 'element' && (
 		['nav', 'aside', 'footer', 'button', 'input', 'script', 'style', 'svg'].includes(node.tagName)
 		|| node.properties.ariaHidden === 'true'
 		|| node.properties.dataMarkdown === 'ignore'
@@ -62,12 +63,35 @@ function areSetApart(a: ElementContent | undefined, b: ElementContent): boolean 
 	return a !== undefined && (isTag(a, 'img') || isTag(b, 'img') || (isTag(a, ...inline) && isTag(b, ...inline)));
 }
 
+/**
+ * The items of a list marked with data-markdown="join": a name and links in each. Many rules report
+ * an error in one shared place, so the names with the same links are joined into one item.
+ */
+function joinedItems(list: Element): Element[] {
+	const groups = new Map<string, { names: string[]; rest: ElementContent[] }>();
+	for (const item of list.children) {
+		if (item.type === 'element') {
+			const [name, ...rest] = item.children;
+			const links = rest.map((child) => child.type === 'element' ? `${String(child.properties.href)} ${textOf(child)}` : '').join(' ');
+			const group = groups.get(links) ?? { names: [], rest };
+			group.names.push(textOf(name!).trim());
+			groups.set(links, group);
+		}
+	}
+	return [...groups.values()].map(({ names, rest }) => ({
+		type: 'element',
+		tagName: 'li',
+		properties: {},
+		children: [{ type: 'text', value: `${names.join(', ')} ` }, ...rest],
+	}));
+}
+
 /** The element without what is left out, and with a space where only CSS makes one. */
 function readable(element: Element): Element {
 	if (element.tagName === 'pre') {
 		return element;
 	}
-	const children = element.children.filter((child) => !isLeftOut(child));
+	const children = (element.properties.dataMarkdown === 'join' ? joinedItems(element) : element.children).filter((child) => !isLeftOut(child));
 	return {
 		...element,
 		children: children.flatMap((child, i): ElementContent[] => [
@@ -90,15 +114,20 @@ function codeOf(pre: Element): string {
 }
 
 const handlers: Options['handlers'] = {
-	a(state, a: Element) {
-		const url = state.resolve(String(a.properties.href));
+	a(state, a: Element, parent) {
+		const url = state.resolve(String(a.properties.href)).replace(/\?ref_src=.*$/, ''); // in embedded tweets
 		if (find(a, (element) => /^h\d$/.test(element.tagName)) !== undefined) {
 			// a card: only its heading is the link, not each paragraph
 			return state.toFlow(state.all(a)).map((block) => block.type === 'heading'
-				? { ...block, children: [{ type: 'link', url, children: block.children as never }] }
+				? {
+					...parent?.type === 'element' && parent.tagName === 'li' ? { type: 'paragraph' } : block,
+					children: [{ type: 'link', url, children: block.children as never }],
+				}
 				: block);
 		}
-		const children = state.all(a) as PhrasingContent[];
+		// of a logo, the name is enough
+		const children = (state.all(a) as PhrasingContent[])
+			.map((child) => child.type === 'image' ? { type: 'text' as const, value: child.alt ?? '' } : child);
 		if (children.every((child) => child.type === 'text' && child.value.trim() === '')) {
 			return undefined;
 		}
@@ -132,8 +161,10 @@ const handlers: Options['handlers'] = {
 		return source && { type: 'link', url: state.resolve(String(source.properties.src)), children: [{ type: 'text', value: 'Video' }] };
 	},
 	iframe(state, iframe: Element) {
-		const url = state.resolve(String(iframe.properties.src));
-		return { type: 'link', url, children: [{ type: 'text', value: String(iframe.properties.title ?? url) }] };
+		const src = String(iframe.properties.src);
+		const youTubeId = /youtube\.com\/embed\/([\w-]+)/.exec(decodeURIComponent(src))?.[1];
+		const url = youTubeId === undefined ? state.resolve(src) : `https://www.youtube.com/watch?v=${youTubeId}`;
+		return { type: 'link', url, children: [{ type: 'text', value: String(iframe.properties.title ?? 'Video') }] };
 	},
 	sup(state, sup: Element) {
 		const label = /^\[(\d+)/.exec(textOf(sup))?.[1];
@@ -160,17 +191,40 @@ const handlers: Options['handlers'] = {
 	},
 };
 
-/** Without the backslashes in addresses, which an agent would copy. Markdown does not need them there. */
-const addressHandlers: StringifyOptions['handlers'] = {
-	link: (...args) => defaultHandlers.link(...args).replace(/\\([&()])/g, '$1'),
-	image: (...args) => defaultHandlers.image(...args).replace(/\\([&()])/g, '$1'),
+const markdownParser = unified().use(remarkParse).use(remarkGfm);
+
+/** What the Markdown means, without where it is written. */
+function meaningOf(markdown: string): string {
+	return JSON.stringify(markdownParser.parse(markdown), (key, value: unknown) => key === 'position' ? undefined : value);
+}
+
+/** Without the backslashes that change nothing, such as in argument.\*, because an agent would copy them. */
+function withoutNeedlessEscapes(markdown: string): string {
+	// both of a pair, such as the parentheses in an address
+	const withoutAll = markdown.replace(/\\([^a-z\d\s])/gi, '$1');
+	if (withoutAll === markdown || meaningOf(withoutAll) === meaningOf(markdown)) {
+		return withoutAll;
+	}
+	let result = markdown;
+	for (let i = result.lastIndexOf('\\'); i !== -1; i = i === 0 ? -1 : result.lastIndexOf('\\', i - 1)) {
+		const shorter = result.slice(0, i) + result.slice(i + 1);
+		if (/^[^a-z\d\s]/i.test(result.slice(i + 1)) && meaningOf(shorter) === meaningOf(result)) {
+			result = shorter;
+		}
+	}
+	return result;
+}
+
+const blockHandlers: StringifyOptions['handlers'] = {
+	heading: (...args) => withoutNeedlessEscapes(defaultHandlers.heading(...args)),
+	paragraph: (...args) => withoutNeedlessEscapes(defaultHandlers.paragraph(...args)),
 };
 
 const parser = unified().use(rehypeParse);
 const converter = unified()
 	.use(rehypeRemark, { handlers })
-	.use(remarkGfm)
-	.use(remarkStringify, { bullet: '-', rule: '-', handlers: addressHandlers });
+	.use(remarkGfm, { tablePipeAlign: false })
+	.use(remarkStringify, { bullet: '-', rule: '-', handlers: blockHandlers });
 
 interface MarkdownPage {
 	title: string;
@@ -205,7 +259,8 @@ export async function toMarkdown(html: string, path: string): Promise<string> {
 	const base: Element = { type: 'element', tagName: 'base', properties: { href: url }, children: [] };
 	const content: Root = { type: 'root', children: [base, readable(main)] };
 	const markdown = converter.stringify(await converter.run(content))
-		.replaceAll('\u200b', ''); // lets long names wrap, and would break code copied from the page
+		.replaceAll('\u200b', '') // lets long names wrap, and would break code copied from the page
+		.replaceAll('\u00a0', ' ');
 
 	return layout({
 		title,

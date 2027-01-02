@@ -71,7 +71,7 @@ $this->foo->doSomethingWithString(1);
 		<p>Each error identifier has its own detail page with information about why the error is reported, example code that triggers it, and examples of how to fix it.</p>
 
 		<div class="mt-6 mb-8">
-			<label for="identifier-search" class="text-sm font-medium text-gray-700 mb-2 block">Search error identifiers:</label>
+			<label for="identifier-search" class="text-sm font-medium text-gray-700 mb-2 block" data-markdown="ignore">Search error identifiers:</label>
 			<div id="identifier-search-widget"></div>
 		</div>
 
@@ -84,11 +84,11 @@ $this->foo->doSomethingWithString(1);
 		<div id="identifier-groups" class="group mb-8">
 			<div class="group-[.autofixable-only]:hidden">
 				{byLetter(data.errorIdentifierGroups).map(([letter, groups]) => <div class="flex gap-4 py-3 border-t border-gray-200">
-					<div class="w-6 flex-shrink-0 text-lg font-bold text-gray-400 leading-7" safe>{letter}</div>
+					<div class="w-6 flex-shrink-0 text-lg font-bold text-gray-400 leading-7" data-markdown="ignore" safe>{letter}</div>
 					<div class="flex min-w-0 flex-wrap gap-2">
 						{groups.map((group) => <a href={`/error-identifiers/${group.prefix}`} class="inline-flex max-w-full items-center gap-1.5 break-all rounded-full border border-gray-200 bg-white pl-3 pr-1 py-0.5 font-mono text-sm text-gray-800 !no-underline hover:border-blue-400 hover:text-blue-700 transition duration-150">
 							{escapeHtml(group.prefix)}.*{' '}
-							{group.autofixableCount > 0 && <span class="font-sans text-xs" title={`${group.autofixableCount} auto-fixable`}>🔧</span>}
+							{group.autofixableCount > 0 && <span class="font-sans text-xs" title={`${group.autofixableCount} auto-fixable`} data-markdown="ignore">🔧</span>}
 							<span class="font-sans text-xs tabular-nums text-gray-500 bg-gray-100 rounded-full px-1.5">{group.count}</span>
 						</a>)}
 					</div>

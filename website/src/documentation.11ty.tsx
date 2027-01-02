@@ -119,7 +119,7 @@ export function render(data: PageData) {
 
 				<div class="mt-6 ml-10">
 					<p class="text-sm text-gray-500 mb-3 max-w-lg">Every PHPStan error has <a href="/error-identifiers" class="text-blue-600 hover:text-blue-800">an identifier</a>. Search for it to find a page with a code example showing when the error is reported, why, and how to fix it.</p>
-					<label for="identifier-search" class="text-sm font-medium text-gray-700 mb-2 block">Search error identifiers:</label>
+					<label for="identifier-search" class="text-sm font-medium text-gray-700 mb-2 block" data-markdown="ignore">Search error identifiers:</label>
 					<div id="identifier-search-widget"></div>
 				</div>
 			</div>

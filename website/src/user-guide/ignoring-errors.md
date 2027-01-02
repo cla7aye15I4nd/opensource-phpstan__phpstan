@@ -227,7 +227,7 @@ Try out [PHPStan Pro](https://phpstan.org/blog/introducing-phpstan-pro){.phpstan
 Generate an ignoreErrors entry
 ------------------
 
-Using the fields below, you can generate an entry that you can put in the `parameters.ignoreErrors` section of your [configuration file](/config-reference). It deals with the complexity of writing a matching regular expression from a plain string and encoding that regular expression into the neon format.
+Using the fields below, you can generate an entry that you can put in the `parameters.ignoreErrors` section of your [configuration file](/config-reference). It deals with the complexity of writing a matching regular expression from a plain string and encoding that regular expression into the neon format. {data-markdown="ignore"}
 
 <div id="ignore-errors-widget"></div>
 
