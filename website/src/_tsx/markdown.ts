@@ -32,6 +32,15 @@ function diffLines(markers: string[]): ShikiTransformer {
 	};
 }
 
+/** Keeps the language in the HTML, from which markdownPages.ts makes Markdown again. */
+function codeLanguage(language: string): ShikiTransformer {
+	return {
+		pre(node) {
+			node.properties['data-language'] = language;
+		},
+	};
+}
+
 /**
  * Highlights a code block as a `<pre>`. The language is one Shiki was loaded
  * with above, or `diff-` and one of them for a change to code: each line
@@ -57,7 +66,7 @@ export function highlight(code: string, language: string): string {
 	return highlighter.codeToHtml(lines.join('\n'), {
 		lang,
 		themes: codeThemes,
-		transformers: isDiff ? [diffLines(markers)] : [],
+		transformers: [codeLanguage(language), ...isDiff ? [diffLines(markers)] : []],
 	});
 }
 

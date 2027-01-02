@@ -1,5 +1,5 @@
 export function Footer() {
-	return <div class="md:flex md:items-center md:justify-between mt-8 mb-8">
+	return <footer class="md:flex md:items-center md:justify-between mt-8 mb-8">
 		<div class="flex justify-center items-center md:order-2 text-gray-500">
 			<span class="text-sm">Theme</span>
 			<div class="ml-2 flex flex-col">
@@ -39,5 +39,5 @@ export function Footer() {
 		<div class="mt-8 md:mt-0 md:order-1 flex items-center justify-center">
 			<div class="text-center text-sm leading-6 text-gray-500">&copy; {new Date().getFullYear()} PHPStan s.r.o.</div>
 		</div>
-	</div>;
+	</footer>;
 }

@@ -1,5 +1,5 @@
 // Types for TSX templates rendered by TKO's ko.jsx (configured as the JSX
-// factory in tsconfig.json and vite.config.js). Every element accepts the HTML
+// factory in tsconfig.json and vite.config.mjs). Every element accepts the HTML
 // and SVG attributes listed below and the `ko-*` bindings from KoBindings, so
 // tsc rejects unknown attributes, unknown bindings and wrongly typed values.
 import type ko from '@tko/build.reference';

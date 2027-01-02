@@ -23,6 +23,15 @@ The build is a two-stage process:
 
 The final deployable output is the `dist/` directory.
 
+### Pages in Markdown
+
+AI agents get the pages in Markdown. A Vite plugin (`src/_tsx/markdownPages.ts`) writes `page.md` next to each `page.html`. It converts the final HTML, not our Markdown sources, because many pages exist only as templates and only Vite knows the addresses of images. `layout()` in the same file is the layout of all of them.
+
+- The converter reads `<main>` and leaves out navigation, footers, buttons, icons and what is hidden from screen readers. Mark anything else that is only for the eyes with `data-markdown="ignore"`.
+- Nobody sees a mistake there in the browser. After changing a template, read the `.md` file of its page in `dist/` too.
+- Saved code from the playground (`/r/*`) is not built here: `playground-api/markdown.ts` makes its Markdown. The edge function in `infra/` decides who gets Markdown.
+- `src/llms.txt` lists the main pages and leads to their Markdown.
+
 ### Key Directories
 
 - `src/` — Source files (templates, content, styles, TypeScript)

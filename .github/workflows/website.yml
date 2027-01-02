@@ -366,7 +366,14 @@ jobs:
             --exclude '.git*/*' \
             --exclude '*.map' \
             --exclude '*.wasm' \
+            --exclude '*.md' \
             --follow-symlinks
+
+          # The AWS CLI would leave out the encoding, and then clients may guess a wrong one.
+          aws s3 sync ./dist "s3://${WEBSITE_BUCKET}" \
+            --exclude '*' \
+            --include '*.md' \
+            --content-type 'text/markdown; charset=utf-8'
 
       # CloudFront only auto-compresses objects up to 10 MB, and the PHPantom
       # wasm is larger, so it would be served uncompressed. Upload it

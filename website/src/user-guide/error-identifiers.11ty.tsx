@@ -87,7 +87,7 @@ $this->foo->doSomethingWithString(1);
 					<div class="w-6 flex-shrink-0 text-lg font-bold text-gray-400 leading-7" safe>{letter}</div>
 					<div class="flex min-w-0 flex-wrap gap-2">
 						{groups.map((group) => <a href={`/error-identifiers/${group.prefix}`} class="inline-flex max-w-full items-center gap-1.5 break-all rounded-full border border-gray-200 bg-white pl-3 pr-1 py-0.5 font-mono text-sm text-gray-800 !no-underline hover:border-blue-400 hover:text-blue-700 transition duration-150">
-							{escapeHtml(group.prefix)}.*
+							{escapeHtml(group.prefix)}.*{' '}
 							{group.autofixableCount > 0 && <span class="font-sans text-xs" title={`${group.autofixableCount} auto-fixable`}>🔧</span>}
 							<span class="font-sans text-xs tabular-nums text-gray-500 bg-gray-100 rounded-full px-1.5">{group.count}</span>
 						</a>)}

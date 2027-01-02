@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { globSync } from 'glob';
 import { defineConfig } from 'vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
+import { markdownPages } from './src/_tsx/markdownPages.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, 'tmp');
@@ -68,6 +69,7 @@ export default defineConfig({
 				});
 			},
 		},
+		markdownPages(),
 		// Copy static files that Vite doesn't process natively
 		viteStaticCopy({
 			targets: [

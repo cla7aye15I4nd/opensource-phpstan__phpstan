@@ -27,7 +27,7 @@ export function HeartIcon({ class: className = 'h-4 w-4' }: { class?: string }) 
 
 /** The button that leads to /sponsor from every documentation page and blog post. */
 export function SponsorLink({ class: className = '' }: { class?: string }) {
-	return <a href="/sponsor" class={`touch-target flex items-center gap-2 rounded-md bg-gradient-to-b from-blue-500 to-blue-700 px-3 py-2.5 text-sm font-semibold text-white hover:from-blue-600 ${className}`}>
+	return <a href="/sponsor" class={`touch-target flex items-center gap-2 rounded-md bg-gradient-to-b from-blue-500 to-blue-700 px-3 py-2.5 text-sm font-semibold text-white hover:from-blue-600 ${className}`} data-markdown="ignore">
 		<HeartIcon />
 		Sponsor PHPStan
 	</a>;

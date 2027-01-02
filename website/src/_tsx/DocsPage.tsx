@@ -192,7 +192,7 @@ export function DocsPage({
 			</aside>
 
 			<div id="page-text" tabindex="-1" class={`pb-8 pt-8 outline-none ${textColumn}`}>
-				<div class="flex items-start justify-between gap-4">
+				<div class="flex items-start justify-between gap-4" data-markdown="ignore">
 					<Breadcrumbs items={breadcrumbs(data, current)} />
 					{editUrl !== null && <a href={editUrl} class="touch-target flex flex-none items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900" title="Edit this page on GitHub">
 						<EditIcon />
@@ -204,7 +204,7 @@ export function DocsPage({
 					<h1 safe>{heading}</h1>
 				</div>
 
-				{showToc && <details class="mt-6 rounded-lg border border-gray-200 xl:hidden" data-close-on-nav>
+				{showToc && <details class="mt-6 rounded-lg border border-gray-200 xl:hidden" data-close-on-nav data-markdown="ignore">
 					<summary class="cursor-pointer select-none px-4 py-2.5 pointer-coarse:py-3 text-sm font-medium text-gray-700">On this page</summary>
 					<div class="border-t border-gray-200 px-4 py-3">
 						<OnThisPage toc={toc} collapsed={collapsedToc} />

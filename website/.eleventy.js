@@ -65,6 +65,7 @@ function renderMermaid(withBuildPage, definition) {
 
 module.exports = async function (eleventyConfig) {
 	const { markdown } = await import('./src/_tsx/markdown.ts');
+	const { escapeHtml: escapeAttribute } = await import('@kitajs/html');
 	const { withBuildPage, closeBuildBrowser, interFontFace } = await import('./src/_tsx/buildBrowser.ts');
 	eleventyConfig.addExtension(['11ty.tsx', '11ty.ts'], { key: '11ty.js' });
 	eleventyConfig.addTemplateFormats(['11ty.tsx', '11ty.ts']);
@@ -94,7 +95,8 @@ module.exports = async function (eleventyConfig) {
 		fs.writeFileSync(name, svg);
 
 		// Drawn in Mermaid's light theme with a transparent background; the dark page shows its negative.
-		return '<img class="mb-8 dark:invert dark:hue-rotate-180" src="/images/mermaid-' + id + '.svg" />'
+		// The definition is for the page in Markdown (src/_tsx/markdownPages.ts). On one line, the tag stays a block.
+		return '<img class="mb-8 dark:invert dark:hue-rotate-180" src="/images/mermaid-' + id + '.svg" data-mermaid="' + escapeAttribute(content).replaceAll('\n', '&#10;') + '" />'
 	});
 
 	// Close the shared build browser once the build (or each watch rebuild)

@@ -27,7 +27,7 @@ export function BlogPost({ data, socialImage }: { data: BlogPostData; socialImag
 			<div class="hidden xl:block"></div>
 
 			<article class={`pb-8 pt-10 ${textColumn}`}>
-				<div class="flex items-center gap-3 text-sm text-gray-500">
+				<div class="flex items-center gap-3 text-sm text-gray-500" data-markdown="ignore">
 					<a href="/blog" class="touch-target font-medium hover:text-gray-900">&larr; Blog</a>
 					<span class="text-gray-300">/</span>
 					<a href={post.category.link}><CategoryBadge post={post} /></a>
