@@ -1,13 +1,13 @@
 ---
 name: analyse-with-phpstan
-description: Analyse PHP code with PHPStan via the playground API. Tests across all PHP versions (7.2–8.5) and reports errors grouped by version. Supports configuring level, strict rules, and bleeding edge.
+description: Analyse PHP code with PHPStan via the playground API. Tests across all PHP versions (7.2–8.6) and reports errors grouped by version. Supports configuring level, strict rules, and bleeding edge.
 argument-hint: <php-code-or-file>
 disable-model-invocation: false
 ---
 
 # Analyse PHP code with PHPStan
 
-Analyse PHP code using the PHPStan playground API at `https://api.phpstan.org/analyse`. This runs PHPStan across PHP versions 7.2–8.5 and returns errors for each version.
+Analyse PHP code using the PHPStan playground API at `https://api.phpstan.org/analyse`. This runs PHPStan across PHP versions 7.2–8.6 and returns errors for each version.
 
 The code to analyse: `$ARGUMENTS`
 
@@ -27,10 +27,10 @@ If the user asked for strict rules or bleeding edge, set those to `true`.
 
 ## Step 3: Call the playground API
 
-Submit the code via POST:
+Submit the code via POST. This saves the result and prints its ID:
 
 ```bash
-curl -s -X POST 'https://api.phpstan.org/analyse' \
+curl -fsS -X POST 'https://api.phpstan.org/analyse' \
   -H 'Content-Type: application/json' \
   -d '{
     "code": "<PHP code, JSON-escaped>",
@@ -39,55 +39,23 @@ curl -s -X POST 'https://api.phpstan.org/analyse' \
     "bleedingEdge": <true|false>,
     "treatPhpDocTypesAsCertain": <true|false>,
     "saveResult": true
-  }'
+  }' | jq -r .id
 ```
 
 The code value must be properly JSON-escaped (escape quotes, backslashes, newlines).
 
-## Step 4: Parse the response
+## Step 4: Read the result
 
-The response JSON contains:
-- `versionedErrors` — array of objects, one per PHP version, each with:
-  - `phpVersion` — integer encoding: e.g. `80400` = PHP 8.4, `70400` = PHP 7.4
-  - `errors` — array of error objects with `message`, `line`, `identifier`, `tip` (optional), `ignorable`
-- `id` — UUID for the saved result
+```bash
+curl -fsS 'https://phpstan.org/r/<id>.md'
+```
 
-Convert `phpVersion` integers to readable strings: `Math.floor(v / 10000)` `.` `Math.floor((v % 10000) / 100)`.
+The Markdown contains the settings, the code, and a `## PHP …` section for each group of PHP versions with the same errors. Each error has its line, message, identifier in square brackets, and an optional tip.
 
-## Step 5: Present results as markdown
+## Step 5: Present the results
 
-Output the results in this format:
+Output:
 
-### Playground link
-
-`https://phpstan.org/r/<id>`
-
-### Settings used
-
-**Level:** `<level>` | **Strict rules:** yes/no | **Bleeding edge:** yes/no
-
-### Errors
-
-Group consecutive PHP versions that have identical errors (same messages, lines, and identifiers) into ranges. For example, if PHP 7.2–8.3 all report the same errors, show them as one group.
-
-If all PHP versions report identical errors, show a single group:
-
-**All PHP versions (no differences):**
-
-| Line | Error | Identifier |
-|------|-------|------------|
-| 10 | `Parameter #1 $foo expects string, int given.` | `argument.type` |
-
-If errors differ across versions, show separate groups:
-
-**PHP 8.0 – 8.5:**
-
-| Line | Error | Identifier |
-|------|-------|------------|
-| 10 | `Parameter #1 $foo expects string, int given.` | `argument.type` |
-
-**PHP 7.2 – 7.4:**
-
-No errors.
-
-If there are no errors on any PHP version, say: **No errors found on any PHP version.**
+1. The playground link: `https://phpstan.org/r/<id>`
+2. The level, and whether strict rules and bleeding edge were on
+3. The `## PHP …` sections as they are, or **No errors found on any PHP version.** if none of them has errors
